@@ -321,3 +321,15 @@ def test_team_words_20261129b(pipe):
     gl = pipe.sign_sentence("온수로 헹구어 냅니다.")["gloss"]
     i = gl.index("따뜻하다1")
     assert gl[i + 1] == "물1", gl
+
+
+def test_team_words_20261129c(pipe):
+    """팀원 낱말 자료(국립국어원 수어사전, 2026-11-29): 헝겊·장갑. 손 점이 몸보다 2배쯤 커서 보통 크기로 맞춰 넣음."""
+    import math
+    for g in ["헝겊1", "장갑1"]:
+        c = pipe.motion.get(g)
+        assert c, g
+        f = next(x for x in c["frames"] if x.get("rh"))
+        assert math.dist(f["rh"][0], f["rh"][9]) < 0.3, g
+    assert pipe.has_sign("장갑")
+    assert "장갑1" in pipe.sign_sentence("장갑을 착용합니다.")["gloss"]
