@@ -125,6 +125,26 @@ class MissingLog:
                 self._save()
         return gone
 
+    def prune_examples(self, ok):
+        """지금 방식으로는 나오지 않는 예시 문장(표 조각·조항 번호·글로스 나열 등)을 지움. ok(문장) → False 면 지움.
+        예시가 하나도 남지 않은 단어는 기록에서도 지움 (예전 방식에서만 나오던 단어). 지운 글로스 목록."""
+        gone = []
+        with self._lock:
+            changed = False
+            for store in (self.data, self.subs):
+                for g in list(store):
+                    ex = store[g].get("examples") or []
+                    keep = [x for x in ex if ok(x)]
+                    if len(keep) != len(ex):
+                        changed = True
+                        if keep:
+                            store[g]["examples"] = keep
+                        else:
+                            store.pop(g); gone.append(g)
+            if changed:
+                self._save()
+        return gone
+
     def top(self, n=100, subs=False):
         with self._lock:
             items = sorted((self.subs if subs else self.data).items(), key=lambda kv: (-kv[1]["count"], kv[0]))
