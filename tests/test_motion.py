@@ -344,3 +344,14 @@ def test_team_words_20261129d(pipe):
     gl = pipe.sign_sentence("정화통은 6개월마다 교체해야 합니다.")["gloss"]
     i = gl.index("마스크1")
     assert gl[i:i + 5] == ["마스크1", "나쁘다1", "가스1", "제거1", "물건1"], gl
+
+
+def test_team_words_20261129e(pipe):
+    """팀원 낱말 자료(2026-11-29): 만들다(AI Hub 3D)·필터(수어사전). 제조사·제조자 = 만들다 + 사람."""
+    for g in ["만들다1", "필터1"]:
+        assert pipe.motion.get(g), g
+    assert pipe.has_sign("필터")
+    for w in ("제조사", "제조자"):
+        gl = pipe.sign_sentence(f"{w}가 제공한 박스에 보관합니다.")["gloss"]
+        i = gl.index("만들다1")
+        assert gl[i + 1] == "사람1", gl
