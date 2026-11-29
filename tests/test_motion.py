@@ -186,7 +186,7 @@ def test_team_3d_words():
         assert c and c["frames"], g
         f = next(x for x in c["frames"] if x.get("body") and x["body"][0] and x["body"][1])
         assert f["body"][0][1] < f["body"][1][1] - 0.2, g                     # 코가 목보다 위 (뒤집히지 않음)
-    assert md.get("문서1") is None and md.get("안전모1") is None and md.get("근로자1") is None and md.get("받다1") is None              # 어색해서 뺀 단어, 검수에서 뺀 단어
+    assert md.get("문서1") is None and md.get("안전모1") is None and md.get("받다1") is None              # 어색해서 뺀 단어, 검수에서 뺀 단어
 
 
 def test_sign_pauses_and_compose_hold():
@@ -304,3 +304,10 @@ def test_ttae_20261129(pipe):
     assert pipe.motion.get("때2")
     assert "때2" in pipe.sign_sentence("작업할 때 안전모를 착용합니다.")["gloss"]
     assert pipe.has_sign("때2")
+
+
+def test_worker_20261129(pipe):
+    """'근로자' 새 자료(팀원 MediaPipe 수정본): 근로자·직원이 근로자1 동작으로 나옴 (예전 동작은 손목이 꺾여 뺐었음)."""
+    assert pipe.motion.get("근로자1")
+    assert "근로자1" in pipe.sign_sentence("신규 근로자는 교육을 받아야 합니다.")["gloss"]
+    assert pipe.has_sign("근로자1")
