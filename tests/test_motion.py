@@ -286,3 +286,10 @@ def test_negation_has_motion(pipe):
     r = pipe.sign_sentence("보호구를 착용하지 않으면 다칠 수 있습니다.")
     assert "안하다" in r["gloss"] and pipe.motion.get("안하다")
     assert "얼굴1" in pipe.sign_sentence("눈과 안면 보호용입니다.")["gloss"]          # 안면 → 얼굴 수어
+
+
+def test_team_words_20261129(pipe):
+    """2026-11-29: 헹구다(AI Hub 3D 파일 하나), 전용 추가. 용접용 → 용접 + 전용 (대체 표현, 화면에는 한 블록)."""
+    assert pipe.motion.get("헹구다1") and pipe.motion.get("전용1")
+    r = pipe.sign_sentence("용접용 안면보호구를 착용합니다.")
+    assert r["gloss"][:2] == ["용접", "전용1"] and r["sub_of"][:2] == ["용접용", "용접용"]
