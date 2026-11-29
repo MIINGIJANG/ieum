@@ -120,9 +120,13 @@ def test_finger_pose_human_range():
     assert math.degrees(math.acos(u @ v / np.linalg.norm(u) / np.linalg.norm(v))) < 115
 
 
-def test_removed_glosses(tmp_path):
+def test_removed_glosses(tmp_path, monkeypatch):
     """검수에서 뺀 글로스는 동작사전에 없고, 다시 저장도 안 됨. 새 파일 번호는 지운 번호와 겹치지 않음."""
-    from ksl.motion import REMOVED
+    import ksl.motion as km
+    for g in km.REMOVED:
+        assert md.resolve(g) is None
+    monkeypatch.setattr(km, "REMOVED", {"뺀글로스9"})                    # 지금은 뺀 글로스가 없어서 예시로
+    REMOVED = km.REMOVED
     for g in REMOVED:
         assert md.resolve(g) is None
     MotionDict.save_clip(tmp_path, "가1", [{"body": None}])
@@ -293,3 +297,10 @@ def test_team_words_20261129(pipe):
     assert pipe.motion.get("헹구다1") and pipe.motion.get("전용1")
     r = pipe.sign_sentence("용접용 안면보호구를 착용합니다.")
     assert r["gloss"][:2] == ["용접", "전용1"] and r["sub_of"][:2] == ["용접용", "용접용"]
+
+
+def test_ttae_20261129(pipe):
+    """'때' 새 자료(AI Hub 3D): 단어표의 때2 가 이 동작으로 나옴 (예전 동작은 부자연스러워 뺐었음)."""
+    assert pipe.motion.get("때2")
+    assert "때2" in pipe.sign_sentence("작업할 때 안전모를 착용합니다.")["gloss"]
+    assert pipe.has_sign("때2")
