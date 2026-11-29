@@ -114,6 +114,17 @@ class MissingLog:
         except OSError:
             pass                                  # 쓸 수 없는 곳(읽기 전용)이면 메모리에만
 
+    def prune(self, has_sign):
+        """지금은 수어로 나오는 단어(동작 추가·단어표 연결)를 기록에서 지움. has_sign(글로스) → True 면 지움. 지운 글로스 목록."""
+        with self._lock:
+            gone = [g for store in (self.data, self.subs) for g in list(store) if has_sign(g)]
+            for store in (self.data, self.subs):
+                for g in gone:
+                    store.pop(g, None)
+            if gone:
+                self._save()
+        return gone
+
     def top(self, n=100, subs=False):
         with self._lock:
             items = sorted((self.subs if subs else self.data).items(), key=lambda kv: (-kv[1]["count"], kv[0]))

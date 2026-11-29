@@ -164,3 +164,14 @@ def test_query_is_bounded(client):
     r = client.post("/query", json={"text": "정화통 " * 5000, "beam": 999})
     assert r.status_code == 200 and len(r.json().get("question", "")) <= 300
     assert client.get("/sos/nearest?lat=999&lng=0").status_code == 422
+
+
+def test_missing_log_drops_words_that_now_have_signs(client):
+    """동작을 넣었거나 단어표로 연결한 단어는 '수어 없는 단어' 기록에서 지움 (숫자 + 단위로 나뉘는 것 포함)."""
+    import api
+    log = api.pipe.missing
+    log.data.update({"6개월": {"count": 5, "last": "", "examples": []}, "안면": {"count": 3, "last": "", "examples": []},
+                     "핏테스트": {"count": 1, "last": "", "examples": []}})
+    got = {x["gloss"] for x in client.get("/missing?n=500").json()["items"]}
+    assert "핏테스트" in got and "6개월" not in got and "안면" not in got
+    log.data.pop("핏테스트", None)

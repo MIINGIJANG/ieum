@@ -349,6 +349,19 @@ class SafetySignPipeline:
             self.missing.record([g for _, g in miss], [texts[i] if texts and i < len(texts) else None for i, _ in miss])
         return m
 
+    def has_sign(self, g):
+        """이 글로스가 지금은 수어 동작으로 나오는지: 동작이 있거나, 단어표로 동작 있는 글로스에 연결되거나, 숫자 + 단위로 나뉘어 모두 동작이 있으면."""
+        if not self.motion:
+            return False
+        if self.motion.get(g):
+            return True
+        base = re.sub(r"[\d#]+$", "", g)
+        to = self.sign_words._gloss_for(base, base)
+        if to != base and self.motion.get(to):
+            return True
+        ex = self._expand_numbers([{"gloss": g, "word": g}])
+        return len(ex) > 1 or ex[0]["gloss"] != g
+
     def _fs_pick(self, glosses, limit=None):
         """답변에서 지문자로 쓸 단어 고르기: 전부 지문자로 하면 재생이 너무 길어짐 (단어 하나에 2~4초)
         → 검토 중 용어(FS:) 먼저, 그다음 산업안전 핵심어(data/kosha/domain_terms.txt)가 든 단어, 최대 limit 개 (KSL_FS_LIMIT, 기본 3).
