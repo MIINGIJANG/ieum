@@ -366,6 +366,19 @@ class SafetySignPipeline:
         ex = self._expand_numbers([{"gloss": g, "word": g}])
         return len(ex) > 1 or ex[0]["gloss"] != g
 
+    def sign_sentence_ok(self, text):
+        """지금 방식(ksl/keypoints.py extract)으로 수어 블록이 되는 문장 모양인지: 끝맺음(~다·~요)이 있고, 괄호·조항 기호가 없고,
+        블록 16개 이하이고, 조사·어미 없이 글로스만 늘어놓은 것('조심 부딪히다')이 아님. 수어 없는 단어 기록의 예시 정리용."""
+        t = (text or "").strip()
+        if not re.search(r"(다|요)[.!?]?$", t) or re.search(r"[()<>:「」｢｣“”①-⑳․]|제\d+(조|항|호)", t):
+            return False
+        kw = SignWords.kiwi()
+        if kw and not re.search(r"(니다|요)[.!?]?$", t):                        # '~니다·~요' 로 끝나면 문장. 기본형 '~다' 로 끝나면
+            tags = [tok.tag for tok in kw.tokenize(t)]
+            if not any(x.startswith(("J", "ETM", "EP")) for x in tags):                 #  조사·관형형·시제가 하나도 없으면 글로스 나열 ('조심 부딪히다')
+                return False
+        return len(self.sign_words.analyze(t)) <= 16
+
     def _fs_pick(self, glosses, limit=None):
         """답변에서 지문자로 쓸 단어 고르기: 전부 지문자로 하면 재생이 너무 길어짐 (단어 하나에 2~4초)
         → 검토 중 용어(FS:) 먼저, 그다음 산업안전 핵심어(data/kosha/domain_terms.txt)가 든 단어, 최대 limit 개 (KSL_FS_LIMIT, 기본 3).
