@@ -175,3 +175,11 @@ def test_missing_log_drops_words_that_now_have_signs(client):
     got = {x["gloss"] for x in client.get("/missing?n=500").json()["items"]}
     assert "핏테스트" in got and "6개월" not in got and "안면" not in got
     log.data.pop("핏테스트", None)
+
+
+def test_query_refuses_noun_fragments(pipe):
+    """질문도 문장도 아닌 이름씨 조각('보호구 착용')은 답하지 않음. 꾸밈말이 있는 질문형 조각은 그대로 답함."""
+    for q in ["보호구 착용", "정화통", "보호구 착용 방법"]:
+        assert pipe.query(q)["mode"] == "none", q
+    assert pipe.query("시끄러운 작업장에서 쓰는 보호구")["mode"] == "ask"
+    assert pipe.query("보호구는 어떻게 관리해요?")["mode"] == "ask"
