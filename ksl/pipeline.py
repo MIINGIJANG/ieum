@@ -359,6 +359,10 @@ class SafetySignPipeline:
         to = self.sign_words._gloss_for(base, base)
         if to != base and self.motion.get(to):
             return True
+        for k in (g, to):                                           # 대체 표현(예: 정화통 → 마스크 + 나쁘다 + …)으로 모두 동작이 나오면
+            sub = self.substitutes.get(k)
+            if sub and all(self.motion.get(x) for x in sub):
+                return True
         ex = self._expand_numbers([{"gloss": g, "word": g}])
         return len(ex) > 1 or ex[0]["gloss"] != g
 
