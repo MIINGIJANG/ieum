@@ -290,7 +290,7 @@ def main():
         if len(fr) < MIN_FRAMES:
             report.append(f"  {nfc(row['word']):<8} 가져오지 않음: {len(fr)}프레임 (너무 짧은 조각)")
             continue
-        src = (f"팀원 3D처리본 {row['source_mode']} {row['source_id']} ({n0}→{len(fr)}프레임, "
+        src = (f"팀원 3D처리본 {row['source_mode']} {row.get('source_id') or ''} ({n0}→{len(fr)}프레임, "
                f"깊이배율 몸 {info['sb']:.2f}·손 {info['sh']['rh']:.2f}/{info['sh']['lh']:.2f}, 크기 {info['ks']:.2f}) (3D)")
         report.append(f"  {nfc(row['word']):<8} → {g:<6} {len(fr):>3}프레임 ({len(fr) / fps:.1f}초)  {row['source_mode']}"
                       f"  깊이 {info['sb']:.2f}/{info['sh']['rh']:.2f}/{info['sh']['lh']:.2f} 크기 {info['ks']:.2f}")
