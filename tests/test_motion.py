@@ -355,3 +355,16 @@ def test_team_words_20261129e(pipe):
         gl = pipe.sign_sentence(f"{w}가 제공한 박스에 보관합니다.")["gloss"]
         i = gl.index("만들다1")
         assert gl[i + 1] == "사람1", gl
+
+
+def test_team_words_20261129f(pipe):
+    """2026-11-29: 감소(팀원 MediaPipe)·독(AI Hub 문장에서 '독1' 구간). 중성 = 중간 + 성질, 제독 = 독 + 감소, 나다 → 발생(일어나다0),
+    방열 = 고열(뜨겁다) + 막다 (방열복·방열장갑은 옷·장갑까지)."""
+    for g in ["감소1", "독1"]:
+        assert pipe.motion.get(g), g
+    g = lambda t: pipe.sign_sentence(t)["gloss"]
+    assert g("중성 세제로 닦습니다.")[:2] == ["중간1", "성질1"]
+    assert g("제독 작업을 합니다.")[:2] == ["독1", "감소1"]
+    assert "일어나다0" in g("사고가 나면 신고합니다.")
+    assert g("방열복을 착용합니다.")[:3] == ["뜨겁다1", "막다1", "옷1"]
+    assert g("방열장갑을 낍니다.")[:3] == ["뜨겁다1", "막다1", "장갑1"]

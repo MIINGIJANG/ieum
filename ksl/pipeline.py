@@ -476,12 +476,24 @@ class SafetySignPipeline:
         r["topic"] = self.topic(text) if r.get("mode") != "none" else None
         return r
 
+    def _nouns_only(self, text):
+        """입력이 이름씨(명사·대명사·수사·외국어·숫자)와 조사·기호로만 되어 있는지 (움직씨·그림씨·'-하다' 가 하나도 없음)."""
+        kw = SignWords.kiwi()
+        if not kw:
+            return False
+        tags = [tok.tag for tok in kw.tokenize(text)]
+        return bool(tags) and not any(t.startswith(("V", "XSV", "XSA", "E")) for t in tags)
+
     def _query(self, text, beam=4):
         """검색창 하나로: 모든 입력을 질문으로 보고 문서 검색 후 답변 (문장을 바로 번역하는 기능은 없앰).
         안전 문서와 관련이 없는 입력(인사·잡담·문서 밖 주제)은 답하지 않음."""
         t = text.strip()
         is_sentence = re.search(r"(다|요|세요|시오)[.!]?$", t) is not None   # 질문이 아닌 완결 문장 ('수고하셨습니다.')
         if not self._Q.search(t) and is_sentence and not self.in_domain(t):
+            return self._abstain(text, 0.0)
+        if not self._Q.search(t) and not is_sentence and self._nouns_only(t):
+            # 질문도 문장도 아니고 이름씨만 늘어놓은 조각 ('보호구 착용', '정화통') → 무엇을 묻는지 분명하지 않아 답하지 않음
+            #  (조각으로 찾으면 엉뚱한 답·수어 단어가 나옴). '시끄러운 작업장에서 쓰는 보호구' 처럼 꾸밈말이 있으면 그대로 답함
             return self._abstain(text, 0.0)
         r = self.ask(text, beam)
         return r if r.get("mode") == "none" else {"mode": "ask", **r}
