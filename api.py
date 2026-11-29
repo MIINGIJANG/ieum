@@ -312,6 +312,7 @@ def blocks_check():
 @app.get("/missing")
 def missing(n: int = 100):
     """수어 동작이 없어 회색(또는 지문자)으로 나온 단어: 많이 나온 순서 (ksl/missing.py). 다음에 추가할 수어 고르기용."""
+    pipe.missing.prune(pipe.has_sign)                                 # 그동안 동작을 넣었거나 단어표로 연결한 단어는 지움
     items = pipe.missing.top(n)
     return {"total_words": len(pipe.missing.data), "total_count": sum(v["count"] for v in pipe.missing.data.values()), "items": items,
             "substitutes": pipe.missing.top(n, subs=True),
