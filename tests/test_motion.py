@@ -382,3 +382,19 @@ def test_cloth_is_heonggeop(pipe):
     """'천'(옷감)은 헝겊 동작으로. 어절이 정확히 '천·천으로…' 일 때만 ('천천히'·'천장' 은 그대로)."""
     assert "헝겊1" in pipe.sign_sentence("깨끗한 천으로 닦습니다.")["gloss"]
     assert "헝겊1" not in pipe.sign_sentence("천천히 걸어갑니다.")["gloss"]
+
+
+def test_daejeon_static(pipe):
+    """대전(정전기가 쌓임) = 전기 + 쌓다 (쌓다: 국립국어원 수어사전, 2026-11-29)."""
+    assert pipe.motion.get("쌓다1")
+    gl = pipe.sign_sentence("대전을 막는 신발을 신습니다.")["gloss"]
+    i = gl.index("전기1")
+    assert gl[i + 1] == "쌓다1", gl
+    assert pipe.has_sign("대전")
+
+
+def test_face_shield(pipe):
+    """보안면 = 보호 + 안면(얼굴)."""
+    gl = pipe.sign_sentence("용접할 때 보안면을 착용합니다.")["gloss"]
+    i = gl.index("보호1")
+    assert gl[i + 1] == "얼굴1", gl
