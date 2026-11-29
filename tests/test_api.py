@@ -190,3 +190,16 @@ def test_has_sign_counts_substitutes(pipe):
     for g in ["정화통", "중성", "온수", "제조자"]:
         assert pipe.has_sign(g), g
     assert not pipe.has_sign("투명성")
+
+
+def test_missing_log_drops_old_style_examples(pipe, tmp_path):
+    """수어 없는 단어 기록: 지금 방식으로 나오지 않는 예시(글로스 나열·표 조각·조항)는 지우고, 예시가 다 빠진 단어도 지움."""
+    from ksl.missing import MissingLog
+    m = MissingLog(tmp_path / "m.json")
+    m.record(["부딪히다"], ["조심 부딪히다"])
+    m.record(["516조"], ["강렬한 소음작업 청력보호구 제516조 제1항 진동작업 방진장갑"])
+    m.record(["투명성"], ["화학 세정제는 투명성에 영향을 줄 수 있으므로 제조자와 상의해야 합니다."])
+    m.record(["투명성"], ["조심 투명성"])
+    gone = m.prune_examples(pipe.sign_sentence_ok)
+    assert set(gone) == {"부딪히다", "516조"}
+    assert m.data["투명성"]["examples"] == ["화학 세정제는 투명성에 영향을 줄 수 있으므로 제조자와 상의해야 합니다."]
