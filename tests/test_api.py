@@ -183,3 +183,10 @@ def test_query_refuses_noun_fragments(pipe):
         assert pipe.query(q)["mode"] == "none", q
     assert pipe.query("시끄러운 작업장에서 쓰는 보호구")["mode"] == "ask"
     assert pipe.query("보호구는 어떻게 관리해요?")["mode"] == "ask"
+
+
+def test_has_sign_counts_substitutes(pipe):
+    """대체 표현으로 모두 동작이 나오는 말(정화통·중성·온수·제조자)은 '수어 없는 단어'에서 빠짐."""
+    for g in ["정화통", "중성", "온수", "제조자"]:
+        assert pipe.has_sign(g), g
+    assert not pipe.has_sign("투명성")
