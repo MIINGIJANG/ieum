@@ -414,3 +414,9 @@ def test_sldict_depth_fitted(pipe):
     for g in ["헝겊1", "장갑1", "쌓다1", "설비1", "고치다1"]:
         F = pipe.motion.get(g)["frames"]
         assert statistics.median(math.dist(f["body"][2], f["body"][3]) for f in F) < 1.0, g
+
+
+def test_prepare(pipe):
+    """갖추다 → 준비."""
+    assert "준비1" in pipe.sign_sentence("필터를 충분히 갖추어 두어야 합니다.")["gloss"]
+    assert pipe.has_sign("갖추다")
