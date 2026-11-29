@@ -420,3 +420,11 @@ def test_prepare(pipe):
     """갖추다 → 준비."""
     assert "준비1" in pipe.sign_sentence("필터를 충분히 갖추어 두어야 합니다.")["gloss"]
     assert pipe.has_sign("갖추다")
+
+
+def test_guideline(pipe):
+    """지침 = 규칙 + 대로 (대로: 국립국어원 수어사전, 2026-11-29)."""
+    gl = pipe.sign_sentence("보호구 사용 지침을 따라야 합니다.")["gloss"]
+    i = gl.index("규칙1")
+    assert gl[i + 1] == "대로1", gl
+    assert pipe.has_sign("지침")
