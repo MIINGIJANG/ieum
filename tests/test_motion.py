@@ -376,3 +376,9 @@ def test_heat_cold_protection_compounds(pipe):
     assert g("방열화를 신습니다.")[:3] == ["뜨겁다1", "막다1", "신발1"]
     assert g("방열두건을 씁니다.")[:3] == ["뜨겁다1", "막다1", "머리0"]
     assert pipe.sign_words.analyze("방한화를 신습니다.")[0]["gloss"] == "방한화"      # 추위 동작이 들어오면 substitutes.csv 의 방한 줄을 켬
+
+
+def test_cloth_is_heonggeop(pipe):
+    """'천'(옷감)은 헝겊 동작으로. 어절이 정확히 '천·천으로…' 일 때만 ('천천히'·'천장' 은 그대로)."""
+    assert "헝겊1" in pipe.sign_sentence("깨끗한 천으로 닦습니다.")["gloss"]
+    assert "헝겊1" not in pipe.sign_sentence("천천히 걸어갑니다.")["gloss"]
