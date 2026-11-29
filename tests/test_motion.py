@@ -285,3 +285,4 @@ def test_team_3d_words_20261127():
 def test_negation_has_motion(pipe):
     r = pipe.sign_sentence("보호구를 착용하지 않으면 다칠 수 있습니다.")
     assert "안하다" in r["gloss"] and pipe.motion.get("안하다")
+    assert "얼굴1" in pipe.sign_sentence("눈과 안면 보호용입니다.")["gloss"]          # 안면 → 얼굴 수어
