@@ -186,7 +186,7 @@ def test_team_3d_words():
         assert c and c["frames"], g
         f = next(x for x in c["frames"] if x.get("body") and x["body"][0] and x["body"][1])
         assert f["body"][0][1] < f["body"][1][1] - 0.2, g                     # 코가 목보다 위 (뒤집히지 않음)
-    assert md.get("문서1") is None and md.get("안전모1") is None and md.get("받다1") is None              # 어색해서 뺀 단어, 검수에서 뺀 단어
+    assert md.get("문서1") is None and md.get("안전모1") is None              # 어색해서 뺀 단어, 검수에서 뺀 단어
 
 
 def test_sign_pauses_and_compose_hold():
@@ -307,7 +307,17 @@ def test_ttae_20261129(pipe):
 
 
 def test_worker_20261129(pipe):
-    """'근로자' 새 자료(팀원 MediaPipe 수정본): 근로자·직원이 근로자1 동작으로 나옴 (예전 동작은 손목이 꺾여 뺐었음)."""
+    """'근로자' 새 자료(팀원 MediaPipe 수정본): 근로자가 근로자1 동작으로 나옴 (직원은 2026-11-29 부터 직원1) (예전 동작은 손목이 꺾여 뺐었음)."""
     assert pipe.motion.get("근로자1")
     assert "근로자1" in pipe.sign_sentence("신규 근로자는 교육을 받아야 합니다.")["gloss"]
     assert pipe.has_sign("근로자1")
+
+
+def test_team_words_20261129b(pipe):
+    """팀원 낱말 자료(2026-11-29): 따뜻하다·받다·직원 동작, 온수 = 따뜻하다 + 물."""
+    for g in ["따뜻하다1", "받다1", "직원1"]:
+        assert pipe.motion.get(g), g
+    assert "직원1" in pipe.sign_sentence("직원은 보호구를 착용해야 합니다.")["gloss"]
+    gl = pipe.sign_sentence("온수로 헹구어 냅니다.")["gloss"]
+    i = gl.index("따뜻하다1")
+    assert gl[i + 1] == "물1", gl
