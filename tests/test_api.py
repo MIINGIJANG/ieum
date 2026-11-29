@@ -171,7 +171,7 @@ def test_missing_log_drops_words_that_now_have_signs(client):
     import api
     log = api.pipe.missing
     log.data.update({"6개월": {"count": 5, "last": "", "examples": []}, "안면": {"count": 3, "last": "", "examples": []},
-                     "없는말테스트": {"count": 1, "last": "", "examples": []}})
+                     "핏테스트": {"count": 1, "last": "", "examples": []}})
     got = {x["gloss"] for x in client.get("/missing?n=500").json()["items"]}
-    assert "없는말테스트" in got and "6개월" not in got and "안면" not in got
-    log.data.pop("없는말테스트", None)
+    assert "핏테스트" in got and "6개월" not in got and "안면" not in got
+    log.data.pop("핏테스트", None)
