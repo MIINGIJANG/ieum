@@ -428,3 +428,9 @@ def test_guideline(pipe):
     i = gl.index("규칙1")
     assert gl[i + 1] == "대로1", gl
     assert pipe.has_sign("지침")
+
+
+def test_after(pipe):
+    """이후 → 후 (후1 은 이미 있던 동작)."""
+    assert "후1" in pipe.sign_sentence("사용한 이후에는 점검합니다.")["gloss"]
+    assert pipe.has_sign("이후")
