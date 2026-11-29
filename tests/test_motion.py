@@ -368,3 +368,11 @@ def test_team_words_20261129f(pipe):
     assert "일어나다0" in g("사고가 나면 신고합니다.")
     assert g("방열복을 착용합니다.")[:3] == ["뜨겁다1", "막다1", "옷1"]
     assert g("방열장갑을 낍니다.")[:3] == ["뜨겁다1", "막다1", "장갑1"]
+
+
+def test_heat_cold_protection_compounds(pipe):
+    """방열 = 고열(뜨겁다) + 막다 + 물건(신발·모자는 머리), 방한 = 추위 + 막다 + 물건 (추위 동작이 들어오면 보임)."""
+    g = lambda t: pipe.sign_sentence(t)["gloss"]
+    assert g("방열화를 신습니다.")[:3] == ["뜨겁다1", "막다1", "신발1"]
+    assert g("방열두건을 씁니다.")[:3] == ["뜨겁다1", "막다1", "머리0"]
+    assert pipe.sign_words.analyze("방한화를 신습니다.")[0]["gloss"] == "방한화"      # 추위 동작이 들어오면 substitutes.csv 의 방한 줄을 켬
