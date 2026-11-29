@@ -398,3 +398,19 @@ def test_face_shield(pipe):
     gl = pipe.sign_sentence("용접할 때 보안면을 착용합니다.")["gloss"]
     i = gl.index("보호1")
     assert gl[i + 1] == "얼굴1", gl
+
+
+def test_facility_improvement_phrase(pipe):
+    """'설비개선 등' = 설비 + 고치다 + 여러 가지(다양). 설비·고치다는 국립국어원 수어사전 (2026-11-29)."""
+    r = pipe.sign_sentence("설비개선 등으로 작업환경을 개선해야 합니다.")
+    assert r["gloss"][:3] == ["설비1", "고치다1", "다양1"] and r["words"][2] == "등"
+    assert "따뜻하다1" in pipe.sign_sentence("따뜻한 곳에 둡니다.")["gloss"]
+
+
+def test_sldict_depth_fitted(pipe):
+    """국립국어원 수어사전 자료는 깊이(z)가 크게 잡혀 팔이 앞으로 뻗어 보였음 → z 를 줄여 팔 길이를 다른 동작과 맞춤."""
+    import math
+    import statistics
+    for g in ["헝겊1", "장갑1", "쌓다1", "설비1", "고치다1"]:
+        F = pipe.motion.get(g)["frames"]
+        assert statistics.median(math.dist(f["body"][2], f["body"][3]) for f in F) < 1.0, g
