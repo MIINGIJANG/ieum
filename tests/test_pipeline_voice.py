@@ -30,8 +30,9 @@ def test_substitute_and_short_sign(pipe):
     b = pipe.query("정화통은 언제 교체해요?")
     sg = b["sentences"][0]
     assert len(b["sentences"]) == 1 and sg["method"].startswith("keypoints_") and sg["korean"] in b["answer_text"]
-    assert len(sg["gloss"]) <= 7 and any("6개월" in (w or "") for w in sg["words"])   # 핵심 단어만, '언제' 질문은 기간 포함
-    assert {"정화통", "바꾸다1"} <= set(sg["gloss"])
+    words = [w for w in sg["words"] if w]
+    assert len(set(words)) <= 7 and any("6개월" in w for w in words)              # 핵심 단어만, '언제' 질문은 기간 포함 (대체 표현은 낱말 하나로 셈)
+    assert "바꾸다1" in sg["gloss"] and "정화통" in (sg.get("sub_of") or [])          # 정화통 = 방독마스크 + 유해가스 + 제거 + 물건
 
 
 def test_blocks_always_full_sentence_for_clean_answer(pipe):
