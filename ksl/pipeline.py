@@ -434,9 +434,26 @@ class SafetySignPipeline:
         units = [u for u in self.sign_words.analyze(text) if u["gloss"] not in skip]   # 한국수어 어순 (ksl/order.py)
         return self._units_sentence(units, text)
 
+    # 여러 말을 묶어서 하나의 수어 표현으로 (원문 글자, 앞 글로스들 → 바꿀 글로스들, 마지막에 덧붙일 (글로스, 화면 말))
+    PHRASES = [("설비개선 등", ("설비", "개선"), ("설비1", "고치다1"), ("다양1", "등"))]   # 설비 + 고치다 + 여러 가지
+
+    def _phrases(self, units, text):
+        compact = re.sub(r"\s+", " ", text)
+        for raw, src, dst, extra in self.PHRASES:
+            if raw not in compact:
+                continue
+            for i in range(len(units) - len(src) + 1):
+                if tuple(u["gloss"] for u in units[i:i + len(src)]) == src:
+                    for k, g in enumerate(dst):
+                        units[i + k] = {**units[i + k], "gloss": g}
+                    if extra:
+                        units.insert(i + len(src), {**units[i + len(src) - 1], "gloss": extra[0], "word": extra[1], "nms": None})
+                    break
+        return units
+
     def _units_sentence(self, units, text, method="extract"):
         """수어 단어 목록(analyze 결과) → 문장 결과 (대체 표현 적용·기록, 재생 시간)."""
-        units = [dict(u, nms=u.get("nms")) for u in units]
+        units = self._phrases([dict(u, nms=u.get("nms")) for u in units], text)
         units = self._substitute(self._expand_numbers(units), text)
         glosses = [u["gloss"] for u in units]
         tl, t = [], 0.0
