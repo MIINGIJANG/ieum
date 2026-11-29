@@ -333,3 +333,14 @@ def test_team_words_20261129c(pipe):
         assert math.dist(f["rh"][0], f["rh"][9]) < 0.3, g
     assert pipe.has_sign("장갑")
     assert "장갑1" in pipe.sign_sentence("장갑을 착용합니다.")["gloss"]
+
+
+def test_team_words_20261129d(pipe):
+    """팀원 낱말 자료(2026-11-29): 물질·성질·중간·통제(수어사전), 제거(AI Hub 문장에서 '제거하다' 구간). 정화통 = 방독마스크 + 유해가스 + 제거 + 물건."""
+    for g in ["물질1", "성질1", "중간1", "통제1", "제거1"]:
+        assert pipe.motion.get(g), g
+    for w in ["물질", "성질", "중간", "통제"]:
+        assert pipe.has_sign(w), w
+    gl = pipe.sign_sentence("정화통은 6개월마다 교체해야 합니다.")["gloss"]
+    i = gl.index("마스크1")
+    assert gl[i:i + 5] == ["마스크1", "나쁘다1", "가스1", "제거1", "물건1"], gl
