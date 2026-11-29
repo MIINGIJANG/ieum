@@ -15,6 +15,29 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from ksl.motion import MotionDict, load_team_clip, normalize  # noqa: E402
 
 
+HAND_PALM = 0.21      # 손목~가운뎃손가락 뿌리 길이 (어깨너비 단위, 동작사전 보통 값)
+
+
+def fit_hands(frames, too_big=1.6):
+    """손 점이 몸에 비해 너무 크면(손바닥 길이가 보통의 1.6배 넘음 = 손만 깊이를 잘못 잡은 자료) 보통 크기로 줄이고 몸의 손목에 붙임.
+    손 모양(점 사이 방향)은 그대로. 바꾼 손 이름 목록을 돌려줌."""
+    import math
+    import statistics
+    fixed = []
+    for k, w in (("rh", 4), ("lh", 7)):
+        L = [math.dist(f[k][0], f[k][9]) for f in frames if f.get(k) and f[k][0] and f[k][9]]
+        if len(L) < 3 or statistics.median(L) < too_big * HAND_PALM:
+            continue
+        s = HAND_PALM / statistics.median(L)
+        for f in frames:
+            h, b = f.get(k), f.get("body")
+            if not h or not h[0] or not b or not b[w]:
+                continue
+            f[k] = [None if p is None else [b[w][j] + (p[j] - h[0][j]) * s for j in range(len(p))] for p in h]
+        fixed.append(k)
+    return fixed
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("files", nargs="+")
@@ -32,10 +55,13 @@ def main():
         if md.resolve(g):
             print(f"  {g}: 이미 있음({md.resolve(g)}) → 그대로")
             continue
-        src = f"팀원 낱말 자료 AI Hub {d.get('source_id', '')} {d.get('source_start_time', 0):.2f}-{d.get('source_end_time', 0):.2f}s (3D)"
-        print(f"  {g}: {len(frames)}프레임 ({len(frames) / fps:.1f}초)" + (" (저장 안 함)" if a.dry else ""))
+        sid = d.get('source_id', '')
+        src = f"팀원 낱말 자료 {'국립국어원 수어사전' if sid.startswith('sldict') else 'AI Hub'} {sid} {d.get('source_start_time', 0):.2f}-{d.get('source_end_time', 0):.2f}s (3D)"
+        frames = normalize(frames)
+        fixed = fit_hands(frames)
+        print(f"  {g}: {len(frames)}프레임 ({len(frames) / fps:.1f}초)" + (f" 손 크기 맞춤 {fixed}" if fixed else "") + (" (저장 안 함)" if a.dry else ""))
         if not a.dry:
-            MotionDict.save_clip(a.out, g, normalize(frames), round(fps), source=src)
+            MotionDict.save_clip(a.out, g, frames, round(fps), source=src)
 
 
 if __name__ == "__main__":
