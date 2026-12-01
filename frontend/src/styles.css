@@ -53,13 +53,11 @@
   @media (prefers-color-scheme: dark) {
     :root { --muted-foreground: #ffffff; }
     :root ol.glosses li.fs::after { opacity: 1; }
-    :root .boot .bar { background: #3e3f40; }   /* 로딩 막대 바탕 = 박스색 */
   }
   /* 라이트 모드: 글자는 예외 없이 모두 검정, 표현 중 수어 블록만 흰 글씨 + #5f5f5f 박스 */
   @media (prefers-color-scheme: light) {
     :root { --muted-foreground: #000000; }
     :root ol.glosses li.fs::after { opacity: 1; }
-    :root .boot .bar { background: #e8e8e8; }   /* 로딩 막대 바탕 */
   }
   /* 기본 초기화: base 층 (shadcn 부품의 Tailwind 클래스가 이 규칙보다 앞서도록. 화면 모양은 같음) */
   @layer base {
@@ -170,9 +168,8 @@
   /* 제목 '이음'은 첫 화면 제목과 같은 글꼴·크기·위치 (위치는 JS 가 첫 화면 제목에 맞춤) → 로딩이 끝나도 제목이 안 움직임 */
   .boot .in { visibility: hidden; position: absolute; left: 0; right: 0; top: 40%; display: flex; flex-direction: column; align-items: center; gap: var(--block-gap); }
   .boot .in.placed { visibility: visible; }   /* 첫 화면 제목 위치를 잰 뒤에만 보임 (가운데에 떴다가 튀어오르지 않게) */
+  /* 로딩 막대 모양은 components/ui/progress.jsx */
   .boot h1 { margin: 0; font-size: clamp(2.4rem, 8vw, 3.2rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
-  .boot .bar { width: min(240px, 60vw); height: 6px; border-radius: 3px; background: #767676; overflow: hidden; }   /* 채워지는 막대(글자색)와 구분되게 회색 */
-  .boot .bar i { display: block; height: 100%; width: 0; background: var(--foreground); border-radius: 3px; transition: width .3s ease; }
   .boot p { margin: 0; color: var(--muted-foreground); font-size: 1rem; min-height: 1.6em; }
 
   /* 화면이 넓어도 위아래 배치 (입력창 폭에 맞춤) */

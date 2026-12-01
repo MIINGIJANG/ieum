@@ -12,6 +12,7 @@ import { Answer, Controls, Glosses, Sources, buildItems } from "./Results.jsx";
 import { SR, fitPlaceholder, makeVoice, touch } from "./voice.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
 
 const $ = (id) => document.getElementById(id);
 let answersDone;                                // 예시 질문 답 미리 받기가 끝나면 null (그 뒤로 새로 보이는 예시는 그때그때 받음)
@@ -58,13 +59,13 @@ function showResults() {
     el.animate([{ transform: "translateY(40px)", opacity: 0 }, { transform: "none", opacity: 1 }], { ...ease, delay: 100, fill: "backwards" });
 }
 
-function Boot({ show }) {
+function Boot({ show, progress }) {
   if (!show) return null;
   return (
     <div className="boot" id="boot" role="status" aria-live="polite">
       <div className="in" id="bootIn">
         <h1>이음</h1>
-        <div className="bar" aria-hidden="true"><i id="bootBar" /></div>
+        <Progress value={progress} aria-label="첫 로딩 진행률" />
         <p id="bootMsg">아바타를 준비하는 중…</p>
       </div>
     </div>
@@ -83,6 +84,7 @@ const CameraIcon = () => (
 
 export default function App() {
   const [booting, setBooting] = useState(true);
+  const [bootProgress, setBootProgress] = useState(0);   // 첫 로딩 막대 (0~100)
   const [examples, setExamples] = useState(() => visibleExamples());
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -156,7 +158,7 @@ export default function App() {
     for (const id of ["camBtn", "sosBtn"]) $(id).addEventListener("click", stopVoice, true);
 
     // ---------- 첫 로딩 ----------
-    const boot = bootSteps(() => $("bootBar"));
+    const boot = bootSteps(setBootProgress);
     const { avatarReady, cameraReady, sosReady } = signals();
     preloadPages();
     const warm = warmServer();
@@ -200,7 +202,7 @@ export default function App() {
   const pad = Math.max(0, SHOW - examples.length);
   return (
     <>
-      <Boot show={booting} />
+      <Boot show={booting} progress={bootProgress} />
       <main className="app">
         <section className="hero" aria-label="검색">
           <h1>이음</h1>
