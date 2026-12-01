@@ -19,7 +19,7 @@ const buttonVariants = cva(
         secondary: "bg-secondary text-secondary-foreground hover:bg-accent",
         ghost: "bg-transparent text-foreground hover:bg-accent disabled:hover:bg-transparent",
         sos: "rounded-full border-2 border-solid border-destructive bg-secondary text-destructive font-bold tracking-[.02em] hover:bg-accent " +
-             "[&.on]:bg-destructive [&.on]:text-white",   // .on: SOS 팝업이 떠 있는 동안 (sos.js 가 붙임)
+             "[&.on]:bg-destructive [&.on]:text-destructive-foreground",   // .on: SOS 팝업이 떠 있는 동안 (sos.js 가 붙임)
       },
       size: {
         default: "rounded-md px-2.5 py-1",
