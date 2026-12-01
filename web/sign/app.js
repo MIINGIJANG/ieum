@@ -387,10 +387,11 @@ let panelGap = null;   // 입력창 아랫면 ~ 팝업 윗면
 function placePanel(p = $("panel")) {   // SOS 팝업(sos.js)도 같은 자리·폭으로 씀
   addGrab(p);
   if (isSheet()) {
-    // 휴대폰: 화면 아래에 붙는 시트. 자리·폭은 CSS 가 정하고, 입력창(+SOS)은 가리지 않도록 그 아래까지만 올라옴
+    // 휴대폰: 화면 아래에 붙는 시트. 자리·폭은 CSS 가 정하고, 늘 입력창(+SOS) 바로 아래까지 올라옴
+    //  열 때 페이지를 내려 입력창을 화면 위쪽 16px 에 두므로, 시트 위 끝 = 16 + 입력창 높이 + 8 (처음부터 그 높이로 올라옴)
     p.style.top = p.style.left = p.style.width = "";
     const row = ($("qrow") || $("form")).getBoundingClientRect();
-    p.style.setProperty("--sheet-top", `${Math.max(0, Math.round(row.bottom + 8))}px`);
+    p.style.setProperty("--sheet-top", `${Math.round(16 + row.height + 8)}px`);
     fitCam({ width: innerWidth }, p);
     return;
   }
@@ -486,9 +487,10 @@ const isPhone = () => matchMedia("(hover: none) and (pointer: coarse)").matches 
 
 // ---------- 휴대폰: 팝업을 화면 아래에서 올라오는 시트로 (shadcn Drawer 와 같은 방식) ----------
 //  - 휴대폰(터치·세로) 본 화면에서만. 컴퓨터·태블릿 가로는 예전처럼 입력창 아래 팝업
-//  - 열고 닫는 스프링은 팝업과 같고, 크기 대신 위치(아래 → 제자리)로 움직임. 페이지는 스크롤하지 않음
+//  - 열고 닫는 스프링은 팝업과 같고, 크기 대신 위치(아래 → 제자리)로 움직임
+//  - 열 때 페이지를 같은 스프링으로 내려 입력창을 화면 위쪽 16px 에 둠 (첫 화면 제목은 위로 사라짐). 닫으면 원래 자리로
 //  - 위쪽 손잡이를 아래로 끌어 놓으면 닫힘 (조금만 끌면 제자리로). SOS 시트도 같은 방식 (sos.js)
-//  - 입력창(+SOS 버튼)은 가리지 않음: 시트는 그 아래까지만 올라오고, 내용이 길면 시트 안에서 스크롤
+//  - 입력창(+SOS 버튼)은 가리지 않음: 시트는 늘 그 바로 아래까지 올라오고(내용이 짧으면 아래는 빈칸), 길면 시트 안에서 스크롤
 //  - 시트 모양(모서리·손잡이·그림자)은 popup.css 의 같은 조건 @media
 const SHEET_MQ = "(hover: none) and (pointer: coarse) and (orientation: portrait)";
 const isSheet = () => !!document.getElementById("qrow") && matchMedia(SHEET_MQ).matches;
@@ -545,11 +547,11 @@ function openPanel(pre = null) {
   //  - 컴퓨터: 입력창이 화면 위쪽(16px)에
   //  - 스마트폰(터치 화면·세로): 카메라 칸이 세로로 길어서 예시 질문 박스까지 모두 화면 위로 가려지는 곳까지
   //  팝업은 커지는 중이라 아직 페이지가 짧으므로, 내릴 수 있게 페이지 최소 높이를 잡아 둠 (닫히면 풂)
-  const by = isSheet() ? 0 : camScrollBy();   // 휴대폰 시트는 화면 아래에서 올라오므로 페이지를 내리지 않음
+  const by = isSheet() ? $("form").getBoundingClientRect().top - 16 : camScrollBy();   // 휴대폰 시트: 입력창이 화면 위쪽 16px 에 (SOS 와 같음)
   if (Math.abs(by) > 2) {
     scrollBack ??= scrollY;
     document.body.style.minHeight = `${Math.ceil(scrollY + by + innerHeight)}px`;
-    requestAnimationFrame(() => { if (panelOpen) springScroll(scrollY + camScrollBy()); });
+    requestAnimationFrame(() => { if (panelOpen) springScroll(scrollY + (isSheet() ? $("form").getBoundingClientRect().top - 16 : camScrollBy())); });
   }
   if (fresh) measureNotice();
   startCamera(pre);

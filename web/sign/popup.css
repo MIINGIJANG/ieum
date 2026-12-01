@@ -104,13 +104,13 @@
 }
 
 /* ---------- 휴대폰(터치·세로): 팝업을 화면 아래에서 올라오는 시트로 (shadcn Drawer 와 같은 방식, 동작은 app.js 의 isSheet) ----------
-   화면 폭 전체, 위쪽 모서리만 둥글게, 맨 위 손잡이(끌어내리면 닫힘). 입력창(+SOS)은 가리지 않게 그 아래(--sheet-top)까지만 올라오고
-   내용이 길면 시트 안에서 스크롤. 아이폰 홈 막대 자리만큼 아래 여백 */
+   화면 폭 전체, 위쪽 모서리만 둥글게, 맨 위 손잡이(끌어내리면 닫힘). 열 때 페이지를 내려 입력창을 화면 위쪽에 두고,
+   시트는 늘 입력창(+SOS) 바로 아래(--sheet-top)까지 (내용이 짧으면 아래는 빈칸, 길면 시트 안에서 스크롤). 아이폰 홈 막대 자리만큼 아래 여백 */
 .sheet-grab { display: none; }
 @media (hover: none) and (pointer: coarse) and (orientation: portrait) {
   body:has(#qrow) #panel, body:has(#qrow) #sosPanel {
     position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; z-index: 60;
-    max-height: calc(100svh - var(--sheet-top, 120px)); overflow-y: auto; overscroll-behavior: contain;
+    height: calc(100svh - var(--sheet-top, 120px)); align-content: start;   /* 높이가 고정이라 남는 칸은 내용 아래 빈칸으로 (칸 사이가 벌어지지 않게) */ overflow-y: auto; overscroll-behavior: contain;
     border-radius: 14px 14px 0 0; padding: 28px 12px calc(12px + env(safe-area-inset-bottom));
     box-shadow: 0 -6px 24px rgba(0, 0, 0, .18);
   }
