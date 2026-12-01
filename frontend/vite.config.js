@@ -3,8 +3,10 @@
 //   cd frontend && npm ci && npm run build
 // web/ 의 다른 파일(아바타·카메라 수어 입력·SOS·라이브러리·모델)은 손대지 않고 그대로 불러다 씀.
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";   // shadcn 부품 모양 (Tailwind 클래스)
 
 // <head> 에 그대로 넣을 태그 (아이콘·글꼴·카메라 팝업 모양·three.js 경로). Vite 가 손대지 않도록 빌드 마지막에 넣음
 const HEAD = readFileSync(new URL("./head.html", import.meta.url), "utf-8");
@@ -12,8 +14,10 @@ const HEAD = readFileSync(new URL("./head.html", import.meta.url), "utf-8");
 export default defineConfig({
   base: "./",
   publicDir: false,
+  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },   // shadcn 경로 (@/components/ui/…)
   plugins: [
     react(),
+    tailwindcss(),
     {
       name: "ieum-head",
       transformIndexHtml: {

@@ -10,6 +10,7 @@ import { SHOW, currentShown, markAsked, setPool, visibleExamples } from "./examp
 import { state as player, play, stop } from "./player.js";
 import { Answer, Controls, Glosses, Sources, buildItems } from "./Results.jsx";
 import { SR, fitPlaceholder, makeVoice, touch } from "./voice.js";
+import { Button } from "@/components/ui/button";
 
 const $ = (id) => document.getElementById(id);
 let answersDone;                                // 예시 질문 답 미리 받기가 끝나면 null (그 뒤로 새로 보이는 예시는 그때그때 받음)
@@ -210,14 +211,14 @@ export default function App() {
                      placeholder="어떤 도움을 드릴까요?" aria-label="질문 또는 문장 입력" />
               <div className="tools">
                 <canvas id="wave" aria-hidden="true" />
-                <button id="go" type="button" aria-label="수어로 보기" disabled={busy}
-                        onClick={() => { if (sosOpen()) return; if (voice.current?.isListening()) voice.current.endListening(); run(); }}><ArrowIcon /></button>
-                <button id="mic" type="button" aria-label="음성으로 질문하기" hidden={!SR}
-                        onClick={() => { if (!sosOpen()) voice.current.listen(); }}><MicIcon /></button>
-                <button id="camBtn" type="button" aria-label="카메라로 수어 입력"><CameraIcon /></button>
+                <Button variant="ghost" size="icon" id="go" aria-label="수어로 보기" disabled={busy}
+                        onClick={() => { if (sosOpen()) return; if (voice.current?.isListening()) voice.current.endListening(); run(); }}><ArrowIcon /></Button>
+                <Button variant="ghost" size="icon" id="mic" aria-label="음성으로 질문하기" hidden={!SR}
+                        onClick={() => { if (!sosOpen()) voice.current.listen(); }}><MicIcon /></Button>
+                <Button variant="ghost" size="icon" id="camBtn" aria-label="카메라로 수어 입력"><CameraIcon /></Button>
               </div>
             </form>
-            <button id="sosBtn" className="sos" type="button" aria-label="가장 가까운 응급실 찾기">SOS</button>
+            <Button variant="sos" size="sos" id="sosBtn" className="sos" aria-label="가장 가까운 응급실 찾기">SOS</Button>
           </div>
           {/* 카메라 수어 입력 팝업 (모양 sign/popup.css, 동작 sign/app.js) */}
           <div className="panel" id="panel" hidden>
@@ -239,11 +240,11 @@ export default function App() {
           </div>
           <div className="examples" id="examples">
             {examples.map((e) => (
-              <button key={e.question} type="button" onClick={() => { qRef.current.value = e.question; if (!touch) qRef.current.focus(); }}>{e.question}</button>   // 입력창에만 넣고, 화살표를 눌러야 넘어감 (휴대폰은 키보드 안 올림)
+              <Button key={e.question} size="pill" onClick={() => { qRef.current.value = e.question; if (!touch) qRef.current.focus(); }}>{e.question}</Button>   // 입력창에만 넣고, 화살표를 눌러야 넘어감 (휴대폰은 키보드 안 올림)
             ))}
             {/* 보여줄 예시가 모자라도(모두 물어봄) 그 자리는 그대로 비워 둠 → 아래 아바타·결과가 위로 툭 올라가지 않게 */}
             {Array.from({ length: pad }, (_, i) => (
-              <button key={`pad${i}`} type="button" tabIndex={-1} aria-hidden="true" style={{ visibility: "hidden" }}>{" "}</button>
+              <Button key={`pad${i}`} size="pill" tabIndex={-1} aria-hidden="true" style={{ visibility: "hidden" }}>{" "}</Button>
             ))}
           </div>
         </section>
