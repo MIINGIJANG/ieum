@@ -3,6 +3,7 @@ import { useState } from "react";
 import { play, playWord } from "./player.js";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardTitle } from "@/components/ui/card";
 
 export const NONE_TEXT = "개인보호구의 사용 및 관리에 관한 기술지원규정에서 관련 내용을 찾지 못했습니다.";
 
@@ -118,21 +119,21 @@ function Source({ s }) {
 }
 
 export function Answer({ data }) {
-  if (!data) return <section className="answer" id="answer" aria-live="polite" />;
+  if (!data) return <Card as="section" className="answer" id="answer" aria-live="polite" />;
   return (
-    <section className="answer" id="answer" aria-live="polite">
-      <h2>답변</h2>
-      <p className="text">{data.mode === "none" ? NONE_TEXT : (data.answer_text || NONE_TEXT)}</p>
-    </section>
+    <Card as="section" className="answer" id="answer" aria-live="polite">
+      <CardTitle>답변</CardTitle>
+      <CardContent as="p" className="text">{data.mode === "none" ? NONE_TEXT : (data.answer_text || NONE_TEXT)}</CardContent>
+    </Card>
   );
 }
 
 export function Sources({ data }) {
   const src = data && data.mode === "ask" ? [...(data.sources || [])].sort((x, y) => x.page - y.page) : [];
   return (
-    <section className="answer src" id="sources" aria-label="출처" hidden={!src.length}>
-      {src.length ? <><h2>출처</h2><ul>{src.map((s, i) => <Source key={`${s.doc}-${s.page}-${i}`} s={s} />)}</ul></> : null}
-    </section>
+    <Card as="section" className="answer src" id="sources" aria-label="출처" hidden={!src.length}>
+      {src.length ? <><CardTitle>출처</CardTitle><CardContent as="ul">{src.map((s, i) => <Source key={`${s.doc}-${s.page}-${i}`} s={s} />)}</CardContent></> : null}
+    </Card>
   );
 }
 

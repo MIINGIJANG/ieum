@@ -11,6 +11,7 @@ import { state as player, play, stop } from "./player.js";
 import { Answer, Controls, Glosses, Sources, buildItems } from "./Results.jsx";
 import { SR, fitPlaceholder, makeVoice, touch } from "./voice.js";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 const $ = (id) => document.getElementById(id);
 let answersDone;                                // 예시 질문 답 미리 받기가 끝나면 null (그 뒤로 새로 보이는 예시는 그때그때 받음)
@@ -207,7 +208,7 @@ export default function App() {
           {/* 입력창 + SOS 버튼: 둘을 합친 덩어리가 예전 입력창 폭(640px)이고 가운데 */}
           <div className="qrow" id="qrow">
             <form className="query" id="form" onSubmit={(e) => { e.preventDefault(); if (!sosOpen()) run(); }}>  {/* 키보드 Enter: 늘 보내기 (SOS 팝업 중 제외) */}
-              <input id="q" name="q" ref={qRef} autoComplete="off" spellCheck="false" autoCorrect="off" autoCapitalize="off"
+              <Input id="q" name="q" ref={qRef} autoComplete="off" spellCheck="false" autoCorrect="off" autoCapitalize="off"
                      placeholder="어떤 도움을 드릴까요?" aria-label="질문 또는 문장 입력" />
               <div className="tools">
                 <canvas id="wave" aria-hidden="true" />
