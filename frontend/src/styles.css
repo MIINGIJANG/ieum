@@ -18,7 +18,10 @@
     --active: #5f5f5f;               /* 지금 표현 중인 수어 블록 (흰 글씨) */
     --active-foreground: #ffffff;
     --nomo-foreground: #5f5f5f;      /* 표현할 수 없는 수어 블록 글자 */
-    --destructive: #ff3b30;          /* SOS */
+    --destructive: #ff3b30;          /* SOS · 도착 병원 · 도착 핀 */
+    --destructive-foreground: #ffffff;   /* SOS 빨강 위 글자 */
+    --camera-on: #34c759;            /* 카메라 켜짐 (입력창 카메라 아이콘) */
+    --location: #007aff;             /* SOS 지도: 현위치 핀 · 경로 선 */
     --listening: #f39a45;            /* 듣는 중 마이크 */
     --border: #000000;               /* 출처 표 선: 라이트 검정, 다크 흰색 */
     --ring: #000000;                 /* 키보드로 옮겼을 때 테두리 */

@@ -24,6 +24,9 @@
   --color-active-foreground: var(--active-foreground);
   --color-nomo-foreground: var(--nomo-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-camera-on: var(--camera-on);
+  --color-location: var(--location);
   --color-listening: var(--listening);
   --color-border: var(--border);
   --color-ring: var(--ring);
