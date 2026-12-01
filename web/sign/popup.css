@@ -103,3 +103,19 @@
   #sosPanel .map img[src^="data:"], #sosPanel .map svg { filter: invert(1) hue-rotate(180deg); }
 }
 
+/* ---------- 휴대폰(터치·세로): 팝업을 화면 아래에서 올라오는 시트로 (shadcn Drawer 와 같은 방식, 동작은 app.js 의 isSheet) ----------
+   화면 폭 전체, 위쪽 모서리만 둥글게, 맨 위 손잡이(끌어내리면 닫힘). 입력창(+SOS)은 가리지 않게 그 아래(--sheet-top)까지만 올라오고
+   내용이 길면 시트 안에서 스크롤. 아이폰 홈 막대 자리만큼 아래 여백 */
+.sheet-grab { display: none; }
+@media (hover: none) and (pointer: coarse) and (orientation: portrait) {
+  body:has(#qrow) #panel, body:has(#qrow) #sosPanel {
+    position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; z-index: 60;
+    max-height: calc(100svh - var(--sheet-top, 120px)); overflow-y: auto; overscroll-behavior: contain;
+    border-radius: 14px 14px 0 0; padding: 28px 12px calc(12px + env(safe-area-inset-bottom));
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, .18);
+  }
+  body:has(#qrow) #sosPanel::after { display: none; }
+  body:has(#qrow) .sheet-grab { display: block; position: absolute; top: 0; left: 0; right: 0; height: 28px; touch-action: none; cursor: grab; margin: 0; }
+  body:has(#qrow) .sheet-grab::before { content: ""; position: absolute; top: 10px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: var(--ink); opacity: .3; }
+}
+
