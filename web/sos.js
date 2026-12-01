@@ -467,7 +467,7 @@ function openPanel(p) {
   document.body.classList.add("sos-open");
   popTo(true);
   const top = $("form").getBoundingClientRect().top;   // 카메라 팝업처럼 입력창이 화면 위쪽(16px)에 오도록
-  if (!sheet() && Math.abs(top - 16) > 2) {          // 휴대폰 시트는 페이지를 내리지 않음
+  if (Math.abs(top - 16) > 2) {                       // 휴대폰 시트도 같음 (시트는 입력창 바로 아래까지 올라옴)
     scrollBack ??= scrollY;
     document.documentElement.style.minHeight = baseMin = `${Math.ceil(scrollY + top - 16 + innerHeight)}px`;
     requestAnimationFrame(() => { if (open) window.__sign?.springScroll?.(scrollY + $("form").getBoundingClientRect().top - 16); });
