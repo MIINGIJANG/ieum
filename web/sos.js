@@ -43,7 +43,9 @@ if (window.ResizeObserver) new ResizeObserver(fitBtn).observe($("form"));
 // ---------- 지도 · 응급실 정보 ----------
 // 내 위치·도착 위치 표시: 빨간 핀 (경로 선과 같은 색)
 // 현위치·도착 표시: 말풍선 핀에 흰 글씨, 테두리 없음 (현위치 파랑, 도착 빨강)
-const PIN_COLOR = { 현위치: "#007aff", 도착: "#ff3b30" };
+//  색은 본 화면 색 이름에서 (--location: 현위치·경로, --destructive: 도착). 없으면 예전 값
+const cssColor = (name, fallback) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+const PIN_COLOR = { get 현위치() { return cssColor("--location", "#007aff"); }, get 도착() { return cssColor("--destructive", "#ff3b30"); } };
 const tagPin = (t) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(   // 물방울 모양 핀 안에 '현위치'·'도착' (세 글자는 핀 안에 들어가게 조금 작게)
   `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="54" viewBox="0 0 44 54"><path d="M22 53C22 53 2 32.5 2 21a20 20 0 0 1 40 0c0 11.5-20 32-20 32Z" fill="${PIN_COLOR[t]}"/><text x="22" y="25.5" text-anchor="middle" font-family="-apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="${t.length > 2 ? 11.5 : 13}" font-weight="700" fill="#ffffff">${t}</text></svg>`);
 const pins = {};
@@ -78,7 +80,7 @@ function drawMap(p, d) {
   path.forEach((x) => bounds.extend(x));
   if (to) { bounds.extend(to); map.setBounds(bounds, 24, 24, 24, 24); } else map.setCenter(here);
   if (path.length) {
-    const line = new K.Polyline({ path, map, strokeWeight: 6, strokeColor: "#007aff", strokeOpacity: 1, strokeStyle: "solid" });
+    const line = new K.Polyline({ path, map, strokeWeight: 6, strokeColor: PIN_COLOR.현위치, strokeOpacity: 1, strokeStyle: "solid" });
     layers.push(line);
     // 카카오 지도는 경로 선 그림판(SVG) 크기를 지도 칸의 '보이는' 크기로 잼. 팝업이 커지거나 줄어드는 중(scale)에 재면
     //  그림판이 작게 남아 선이 잘리거나 안 보임 → 지도가 다 움직인 뒤, 다음 화면, 0.4초 뒤에 크기를 다시 재고 선을 다시 그림
