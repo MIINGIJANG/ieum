@@ -172,6 +172,7 @@ let starting = false;
 const VIDEO = { video: { width: 640, height: 480, facingMode: "user" }, audio: false };
 async function startCamera(pre = null) {   // pre: 팝업을 열기 전에 권한을 받으며 이미 켠 카메라
   if (stream || starting) { if (pre && pre !== stream) pre.getTracks().forEach((t) => t.stop()); return; }
+  if (!panelOpen) { if (pre) pre.getTracks().forEach((t) => t.stop()); return; }   // 다 열리기 전에 닫혔으면 켜지 않음
   starting = true;
   clearOverlay();   // 다시 켤 때도 처음처럼 빈 화면에서
   try {
@@ -193,10 +194,24 @@ async function startCamera(pre = null) {   // pre: 팝업을 열기 전에 권�
 }
 // 카메라 칸 비율 = 실제 카메라 영상 비율 (휴대폰은 세로 영상이라 칸이 세로로 길어짐 → 좌우 검은 띠 없음).
 //  영상이 오기 전에는 지난번 비율(처음은 4:3) 그대로
+const CAM_KEY = "ieum.camAspect";
 const fitCamBox = () => {
   const v = $("video");
-  if (v.videoWidth && v.videoHeight) document.querySelector("#panel .cam").style.aspectRatio = `${v.videoWidth} / ${v.videoHeight}`;
+  if (!v.videoWidth || !v.videoHeight) return;
+  const r = `${v.videoWidth} / ${v.videoHeight}`;
+  document.querySelector("#panel .cam").style.aspectRatio = r;
+  try { localStorage.setItem(CAM_KEY, r); } catch {}
 };
+// 팝업을 열 때 카메라 칸 크기를 미리 맞춤: 이 기기에서 지난번 영상 비율, 처음이면 휴대폰 세로는 3:4 (그 밖은 4:3)
+//  → 카메라가 켜지면서 칸 크기가 갑자기 바뀌지 않음 (빈 칸으로 먼저 열리고, 준비되면 영상이 그 안에 들어옴)
+function presizeCam() {
+  const box = document.querySelector("#panel .cam");
+  if (!box || box.style.aspectRatio) return;                  // 이번 방문에서 이미 맞췄으면 그대로
+  let r = null;
+  try { r = localStorage.getItem(CAM_KEY); } catch {}
+  if (!r && isPhone()) r = "3 / 4";
+  if (r) box.style.aspectRatio = r;
+}
 $("video").addEventListener("loadedmetadata", fitCamBox);
 $("video").addEventListener("resize", fitCamBox);   // 휴대폰을 돌리는 등 영상 크기가 바뀔 때
 function clearOverlay() { const cv = $("overlay"); cv.getContext("2d").clearRect(0, 0, cv.width, cv.height); }
@@ -382,6 +397,9 @@ const SPRING = { response: 0.35, damping: 1 };
 const POP_SCALE = { from: 0.5, to: 0.2 };   // 나타날 때 50%에서 시작, 사라질 때는 20%까지 더 작아지며 버튼으로 들어감
 // 크기·투명도를 각각 스프링으로 (도중에 방향이 바뀌어도 둘 다 지금 값·속도에서 이어짐)
 let panelOpen = false, pop = { s: 1, sv: 0, o: 1, ov: 0, ts: 1, to: 1, raf: 0, last: 0 };
+// 팝업이 다 열릴 때까지 기다림 (카메라 켜기·손 인식은 그다음에 시작 → 올라오는 동안 버벅이지 않게). 닫히면 기다리던 쪽도 풀어 줌
+let openWait = [];
+const opened = () => (pop.to === 1 && !pop.raf ? Promise.resolve() : new Promise((r) => openWait.push(r)));
 // 팝업 자리·크기: 입력창 아래 12px, 가운데. 가로 길이는 카메라 칸에 맞춰 (입력창보다 넓지 않게)
 let panelGap = null;   // 입력창 아랫면 ~ 팝업 윗면
 function placePanel(p = $("panel")) {   // SOS 팝업(sos.js)도 같은 자리·폭으로 씀
@@ -450,9 +468,9 @@ function popStep(t) {
   if (done) {
     pop.s = pop.ts; pop.o = pop.to; pop.sv = pop.ov = 0; pop.raf = 0; popRender();
     if (!pop.to) {
-      $("panel").hidden = true; document.body.classList.remove("sign-open"); document.body.style.minHeight = "";
+      $("panel").hidden = true; document.body.classList.remove("sign-open"); document.body.style.minHeight = ""; hideOffscreen();
       closeWait.splice(0).forEach((f) => f());
-    }
+    } else openWait.splice(0).forEach((f) => f());
     return;
   }
   popRender();
@@ -475,8 +493,9 @@ function springScroll(to) {
   const step = (t) => {
     const x = (t - t0) / 1000, k = (1 + w * x) * Math.exp(-w * x);   // 임계 감쇠 스프링: 1 → 0
     window.scrollTo(0, to - d * k);
+    hideOffscreen();   // 이 프레임에 바로 (스크롤 알림은 한 프레임 늦게 옴)
     scrollAnim = Math.abs(d * k) < 0.5 ? 0 : requestAnimationFrame(step);
-    if (!scrollAnim) window.scrollTo(0, to);
+    if (!scrollAnim) { window.scrollTo(0, to); hideOffscreen(); }
   };
   scrollAnim = requestAnimationFrame(step);
 }
@@ -499,6 +518,16 @@ function sheetRender(el, st) {
   const y = (1 - st.s) * 200;                         // s: 0.5(처음) → 아래로 100% · 1 → 제자리 · 0.2(닫힘) → 160%
   el.style.transform = Math.abs(y) < 0.01 && !st.drag ? "" : `translateY(calc(${y.toFixed(2)}% + ${st.drag || 0}px))`;
 }
+// 시트가 떠 있는 동안 화면 위 끝을 완전히 넘어간 제목·안내 문구는 숨김: 아이폰은 화면 맨 위(상태 표시줄 자리)에도 페이지가 비쳐 보여서
+//  흐릿하게 걸쳐 보이지 않게. 화면 안에 조금이라도 있으면 그대로 보임 → 사라졌다 나타나는 것이 보이지 않음 (흐려지는 효과 없이 그 순간 바로)
+function hideOffscreen() {
+  const on = isSheet() && document.body.matches(".sign-open, .sos-open");
+  for (const el of document.querySelectorAll(".hero > h1, .hero > .notice")) {
+    const hide = on && el.getBoundingClientRect().bottom <= 0;
+    if ((el.style.visibility === "hidden") !== hide) el.style.visibility = hide ? "hidden" : "";
+  }
+}
+addEventListener("scroll", hideOffscreen, { passive: true });
 // 손잡이: 시트 맨 위 28px. 맨 뒤에 붙여서 칸 사이 간격 규칙(:first-child)에 영향 없게 (시트가 아닐 때는 안 보임)
 function addGrab(el) {
   if (el.querySelector(":scope > .sheet-grab")) return;
@@ -553,13 +582,14 @@ function openPanel(pre = null) {
     document.body.style.minHeight = `${Math.ceil(scrollY + by + innerHeight)}px`;
     requestAnimationFrame(() => { if (panelOpen) springScroll(scrollY + (isSheet() ? $("form").getBoundingClientRect().top - 16 : camScrollBy())); });
   }
-  if (fresh) measureNotice();
-  startCamera(pre);
+  if (fresh) { measureNotice(); presizeCam(); }
+  opened().then(() => startCamera(pre));   // 카메라는 팝업이 다 열린 뒤에 (권한을 물으며 이미 켠 카메라 pre 도 그때 화면에 붙임)
 }
 function closePanel() {
   if (stream) stopCamera();
   if (!panelOpen) return;
   panelOpen = false; $("camBtn").classList.remove("on");
+  openWait.splice(0).forEach((f) => f());   // 열리는 도중 닫으면: 기다리던 카메라 켜기는 '닫힘'을 보고 그만둠 (미리 켠 카메라도 끔)
   popTo(false);
   if (scrollBack != null) { springScroll(scrollBack); scrollBack = null; }
 }
@@ -643,5 +673,5 @@ function measureNotice() {
 document.fonts?.ready.then(measureNotice);
 prepare().catch(() => {});   // 페이지를 열면 바로 모델 준비 (카메라 권한은 팝업을 열 때 물음)
 sheetDrag($("panel"), pop, popRender, () => popTo(true), closePanel);   // 휴대폰 시트: 손잡이를 끌어내리면 닫힘
-window.__sign = { opts, items, renderWords, draw, place: placePanel, springScroll, closePanel, isSheet, sheetRender, sheetDrag, isOpen: () => panelOpen, whenClosed, docWords: (ws) => docWords(ws, domain), rec, addItem,
+window.__sign = { opts, items, renderWords, draw, place: placePanel, springScroll, closePanel, isSheet, sheetRender, sheetDrag, hideOffscreen, isOpen: () => panelOpen, whenClosed, docWords: (ws) => docWords(ws, domain), rec, addItem,
   classify: (f) => classify(rec, f, opts, domainIdx, protos) };

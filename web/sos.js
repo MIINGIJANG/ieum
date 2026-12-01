@@ -394,12 +394,17 @@ function scrollInto(by, target) {
 async function refresh(p) {
   if (!p || $("sosPanel").hidden) return;     // 위치가 아직이면 지도·정보는 위치가 나오면 그림 (다 닫혔으면 그리지 않음)
   const my = gen;                              // 다 닫힌 뒤 새로 열었으면 이 결과는 버림
-  drawMap(p, null);                            // 먼저 내 위치만
   lastPos = p;
+  const near = fetchNearest(p);                // 응급실 조회는 바로 시작 (네트워크 기다림이라 화면 움직임을 막지 않음)
+  near.catch(() => {});
+  // 지도 만들기·그리기는 팝업(휴대폰 시트)이 다 올라온 뒤에 시작 → 올라오는 동안 버벅이지 않게. 그동안은 빈 지도 칸
+  await opened();
+  if (my !== gen) return;
+  drawMap(p, null);                            // 먼저 내 위치만
   // 지도가 아직 없으면 먼저 내 위치만. 카카오 지도가 끝까지 안 불러와져도 응급실 정보는 4초 뒤 보여 줌
   const mapP = Promise.race([ensureMap().then(() => { if (open && !map) drawMap(p, null); }), new Promise((r) => setTimeout(r, 4000))]);
-  try { const d = await fetchNearest(p); await mapP; await opened(); if (my === gen) { showInfo(d); drawMap(p, (d.ers || [])[sel] || d); } }
-  catch { await mapP; await opened(); if (my === gen) showInfo(null, true); }
+  try { const d = await near; await mapP; if (my === gen) { showInfo(d); drawMap(p, (d.ers || [])[sel] || d); } }
+  catch { await mapP; if (my === gen) showInfo(null, true); }
 }
 
 // ---------- 팝업 열기·닫기 (카메라 팝업과 같은 스프링) ----------
@@ -438,7 +443,7 @@ function step(t) {
   pop.ov += (-w * w * (pop.o - pop.to) - k * pop.ov) * dt; pop.o += pop.ov * dt;
   if (Math.abs(pop.s - pop.ts) < 0.001 && Math.abs(pop.sv) < 0.01 && Math.abs(pop.o - pop.to) < 0.001 && Math.abs(pop.ov) < 0.01) {
     pop.s = pop.ts; pop.o = pop.to; pop.sv = pop.ov = 0; pop.raf = 0; render();
-    if (!pop.to) { $("sosPanel").hidden = true; document.body.classList.remove("sos-open"); document.documentElement.style.minHeight = baseMin = ""; closeWait.splice(0).forEach((f) => f()); }
+    if (!pop.to) { $("sosPanel").hidden = true; document.body.classList.remove("sos-open"); window.__sign?.hideOffscreen?.(); document.documentElement.style.minHeight = baseMin = ""; closeWait.splice(0).forEach((f) => f()); }
     else { redrawMap(); openWait.splice(0).forEach((f) => f()); }   // 커지는 중(축소된 상태)에 그린 경로는 잘린 채 남아 끊겨 보임 → 다 커진 뒤 지도 크기를 다시 재고 다시 그림
     return;
   }
