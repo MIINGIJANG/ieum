@@ -81,7 +81,6 @@ function makeWave(cv, isListening) {
 export function makeVoice(el) {
   let rec = null, listening = false;
   let micOn = false;   // 마이크가 실제로 켜졌는지 (권한 창에서 허용해야 켜짐)
-  const PH = el.q().placeholder;
   const wave = makeWave(el.wave, () => listening);
   function updateGo() {
     const on = listening && micOn;                     // 마이크가 실제로 켜진 뒤에만 듣는 중 표시 (권한 창이 떠 있는 동안은 그대로)
@@ -112,11 +111,8 @@ export function makeVoice(el) {
     rec.onspeechstart = () => wave.speak(true);
     rec.onspeechend = () => wave.speak(false);
     rec.onerror = (e) => {
-      if (e.error === "not-allowed" || e.error === "service-not-allowed") { endListening(me); return; }   // 거절: 안내 없이 바로 처음 상태로 (다시 누르면 다시 물음)
-      const msg = e.error === "no-speech" ? "말씀이 들리지 않았어요. 다시 눌러 주세요" : "";
-      if (!msg) return;                                // 그 밖의 오류(중간에 멈춤 등)는 안내 없이 원래 문구 그대로
-      el.q().placeholder = msg; fitPlaceholder(el.q());
-      setTimeout(() => { el.q().placeholder = PH; fitPlaceholder(el.q()); }, 3000);
+      // 거절: 바로 처음 상태로 (다시 누르면 다시 물음). 그 밖의 오류(말이 안 들림·중간에 멈춤 등)도 안내 문구 없이 원래대로
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") endListening(me);
     };
     rec.onend = () => { if (rec === me) endListening(me); };
     try { rec.start(); } catch { return; }
