@@ -1,6 +1,8 @@
 // 결과 화면: 수어 아바타 · 단어 블록 · 다시 보기 · 답변 · 출처 (예전 web/index.html 의 render() 를 React 로)
 import { useState } from "react";
 import { play, playWord } from "./player.js";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 export const NONE_TEXT = "개인보호구의 사용 및 관리에 관한 기술지원규정에서 관련 내용을 찾지 못했습니다.";
 
@@ -43,12 +45,12 @@ export function Glosses({ items, olRef }) {
   return (
     <ol className="glosses" id="glosses" aria-label="수어 순서" ref={olRef}>
       {items.map((it, n) => it.cont ? null : (
-        <li key={n} className={it.className} title={it.title} ref={(li) => { it.li = li; }}
+        <Badge as="li" variant={it.play ? "play" : "nomo"} key={n} className={it.className} title={it.title} ref={(li) => { it.li = li; }}
             {...(it.play ? {
               tabIndex: 0, role: "button",
               onClick: () => playWord(it),
               onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); playWord(it); } },
-            } : {})}>{it.text}</li>
+            } : {})}>{it.text}</Badge>
       ))}
     </ol>
   );
@@ -137,7 +139,7 @@ export function Sources({ data }) {
 export function Controls({ data }) {
   return (
     <div className="controls" id="controls" hidden={!!data && data.mode === "none"}>
-      <button type="button" id="replay" onClick={() => data && play()}>다시 보기</button>
+      <Button id="replay" onClick={() => data && play()}>다시 보기</Button>
     </div>
   );
 }

@@ -1,0 +1,31 @@
+/* 화면 스타일 입구: Tailwind(shadcn 부품용) + 이음 화면 모양(styles.css)
+   Tailwind 의 기본 초기화(preflight)는 쓰지 않음 → 예전 화면 모양이 그대로 유지됨 */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "./styles.css";
+
+/* shadcn 색 이름 → Tailwind 클래스 (bg-secondary, text-destructive, hover:bg-accent …). 값은 styles.css 의 :root */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-active: var(--active);
+  --color-active-foreground: var(--active-foreground);
+  --color-nomo-foreground: var(--nomo-foreground);
+  --color-destructive: var(--destructive);
+  --color-listening: var(--listening);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --radius-md: var(--radius);
+}
