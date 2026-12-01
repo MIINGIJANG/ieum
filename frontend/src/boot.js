@@ -11,8 +11,8 @@ export function offlinePrecache() {
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // 저장해 둔 것이 저절로 지워지지 않게 (물어보는 창 없음)
 }
 
-// 단계마다 끝나면 로딩 막대를 채움
-export function bootSteps(bar) {
+// 단계마다 끝나면 로딩 막대를 채움 (onProgress: 0~100)
+export function bootSteps(onProgress) {
   const steps = [];
   let done = 0;
   const add = (label, p) => {
@@ -21,7 +21,7 @@ export function bootSteps(bar) {
     return Promise.resolve(p).catch(() => {}).finally(() => {
       (window.bootTimes ||= {})[label] = Math.round(performance.now() - t0);
       done++;
-      if (bar()) bar().style.width = `${Math.round(done / steps.length * 100)}%`;
+      onProgress(Math.round(done / steps.length * 100));
     });
   };
   return { add };
