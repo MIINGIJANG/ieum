@@ -17,3 +17,11 @@ jobs:
       - run: python -m pytest -q tests
       - name: 웹 화면 JS 문법 확인
         run: for f in web/*.js web/sign/*.js scripts/eval/*.js; do node --check "$f"; done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: 화면(React) 빌드 결과가 저장소에 올린 것과 같은지 (frontend/ 를 고치면 npm run build 후 web/ 도 함께 올려야 함)
+        run: |
+          cd frontend && npm ci --no-audit --no-fund && npm run build && cd ..
+          git status --porcelain web/
+          test -z "$(git status --porcelain web/)" || { echo "::error::frontend/ 빌드 결과가 web/ 과 다릅니다. cd frontend && npm run build 후 web/ 을 함께 커밋하세요"; exit 1; }

@@ -28,3 +28,6 @@ data/logs/
 
 # scripts/run/start_public.command 의 터널 프로그램·로그
 .cloudflared/
+
+# 화면(React) 빌드 도구
+frontend/node_modules/

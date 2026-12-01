@@ -1,0 +1,268 @@
+// 이음 화면 (React). 모양·동작은 예전 web/index.html 과 같음.
+// 첫 화면(제목·입력창·SOS·예시 질문) → 질문을 보내면 입력창이 위로 올라가고 결과(아바타·단어 블록·답변·출처)가 아래에서 올라옴.
+// 카메라 수어 입력(web/sign/app.js)·SOS(web/sos.js)·아바타(web/avatar.js)는 예전 파일을 그대로 불러다 쓰므로,
+// 그 파일들이 찾는 화면 요소(id)는 예전과 똑같이 둠.
+import { useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { answers, fetchExamples, fetchWords, preloadPages, prefetchAnswer, query, warmServer } from "./api.js";
+import { bootSteps, loadExternal, offlinePrecache, signals } from "./boot.js";
+import { SHOW, currentShown, markAsked, setPool, visibleExamples } from "./examples.js";
+import { state as player, play, stop } from "./player.js";
+import { Answer, Controls, Glosses, Sources, buildItems } from "./Results.jsx";
+import { SR, fitPlaceholder, makeVoice, touch } from "./voice.js";
+
+const $ = (id) => document.getElementById(id);
+let answersDone;                                // 예시 질문 답 미리 받기가 끝나면 null (그 뒤로 새로 보이는 예시는 그때그때 받음)
+const answersReady = new Promise((r) => { answersDone = r; });
+
+// 단어 박스가 두 줄 이상이면 줄마다 개수가 비슷하도록: 줄 수가 늘지 않는 가장 좁은 폭을 찾아 그 폭으로 맞춤
+function balanceRows(box) {
+  if (!box) return;
+  // 1) 글자 크기는 항상 그대로 (PC·휴대폰 모두). 단어가 많으면 줄이 늘어남
+  box.style.maxWidth = ""; box.style.fontSize = "";
+  const lines = () => new Set([...box.children].map((c) => c.offsetTop)).size;
+  // 2) 여러 줄이면 줄마다 개수가 비슷하도록: 줄 수가 늘지 않는 가장 좁은 폭 + 여유
+  const n = lines();
+  if (n <= 1) return;
+  let lo = 0, hi = box.getBoundingClientRect().width;
+  while (hi - lo > 2) {
+    const mid = (lo + hi) / 2;
+    box.style.maxWidth = mid + "px";
+    if (lines() > n) lo = mid; else hi = mid;
+  }
+  box.style.maxWidth = Math.ceil(hi) + 6 + "px";
+}
+
+// 로딩 화면 제목을 첫 화면 제목과 같은 높이에
+function placeBoot() {
+  const inn = $("bootIn"), h = document.querySelector(".hero h1");
+  if (inn && h) { inn.style.top = `${h.getBoundingClientRect().top}px`; inn.classList.add("placed"); }
+}
+
+// 첫 화면 → 결과 화면: 입력창은 제자리에서 위로 미끄러지고(FLIP), 결과는 아래에서 올라옴
+function showResults() {
+  if (document.body.classList.contains("result")) return;
+  // 입력창과 예시 질문은 함께 제자리에서 위로 미끄러지고(FLIP), 입력창 위 안내는 서서히 나타남
+  const moving = [$("qrow"), $("examples")];
+  const y0 = moving.map((el) => el.getBoundingClientRect().top);
+  document.body.classList.replace("landing", "result");
+  const ease = { duration: 550, easing: "cubic-bezier(.2,.8,.2,1)" };
+  moving.forEach((el, i) => {
+    const dy = y0[i] - el.getBoundingClientRect().top;
+    el.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], ease);
+  });
+  // 안내 문구·아바타: 아래 40px에서 올라오며 서서히 나타남 (입력창·예시 질문보다 0.1초 늦게)
+  for (const el of [document.querySelector(".notice"), $("av")])
+    el.animate([{ transform: "translateY(40px)", opacity: 0 }, { transform: "none", opacity: 1 }], { ...ease, delay: 100, fill: "backwards" });
+}
+
+function Boot({ show }) {
+  if (!show) return null;
+  return (
+    <div className="boot" id="boot" role="status" aria-live="polite">
+      <div className="in" id="bootIn">
+        <h1>이음</h1>
+        <div className="bar" aria-hidden="true"><i id="bootBar" /></div>
+        <p id="bootMsg">아바타를 준비하는 중…</p>
+      </div>
+    </div>
+  );
+}
+
+const ArrowIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4.6v14.6M5.6 12.8l6.4 6.4 6.4-6.4" /></svg>
+);
+const MicIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.6" y="2.4" width="6.8" height="12" rx="3.4" fill="currentColor" /><path d="M5.6 11.4a6.4 6.4 0 0 0 12.8 0M12 17.9v3.3M8.8 21.2h6.4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" /></svg>
+);
+const CameraIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 8.5a2 2 0 0 1 2-2h2l1.5-2h6l1.5 2h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" /><circle cx="12" cy="13" r="3.6" /></svg>
+);
+
+export default function App() {
+  const [booting, setBooting] = useState(true);
+  const [examples, setExamples] = useState(() => visibleExamples());
+  const [data, setData] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const qRef = useRef(null), olRef = useRef(null), voice = useRef(null);
+  const items = useRef([]);
+  if (data && data.mode !== "none" && items.current.data !== data) { items.current = buildItems(data); items.current.data = data; }
+  const shownItems = data && data.mode !== "none" ? items.current : [];
+
+  // 예시 질문 다시 그리기 (지금 보이는 것 중 숨길 것만 바꿈). 로딩 뒤 새로 보이는 예시는 그때 답을 미리 받아 둠
+  const renderExamples = () => {
+    const list = visibleExamples();
+    if (answersDone === null) list.forEach((e) => prefetchAnswer(e.question).catch(() => {}));
+    flushSync(() => setExamples([...list]));
+  };
+
+  // SOS 팝업이 떠 있는 동안은 질문 보내기·마이크를 막음 (SOS 는 SOS 버튼으로만 닫힘)
+  const sosOpen = () => !!window.__sos?.isOpen?.();
+
+  async function run() {
+    const q = qRef.current.value.trim();
+    if (!q) { qRef.current.focus(); return; }
+    if (touch) qRef.current.blur();             // 질문을 보내면 휴대폰 키보드 내림 (결과가 가려지지 않게)
+    setBusy(true);
+    try {
+      const d = await query(q);
+      markAsked(q, d.topic);                     // 한 질문(과 같은 주제)은 예시에서 빼기
+      renderExamples();
+      showResults();
+      flushSync(() => setData(d));
+    } catch (err) {
+      if (navigator.onLine) window.clientLog("query", err);
+      console.error("질문 처리 실패", err);   // 화면에는 오류 문구를 띄우지 않음 (지금 화면 그대로, 다시 보내면 됨)
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // 결과가 그려진 뒤: 단어 블록 줄 맞추기, 단어 동작 미리 받기, 재생 (아바타가 아직이면 준비되는 대로)
+  useLayoutEffect(() => {
+    if (!data) return;
+    player.data = data;
+    if (data.mode === "none") { player.motion = null; player.items = []; stop(); return; }
+    const its = items.current;
+    its.forEach((it) => { if (it.cont) it.li = its[it.owner].li; });
+    player.motion = data.motion; player.items = its;
+    const ol = olRef.current;
+    balanceRows(ol); const t1 = setTimeout(() => balanceRows(ol), 400);   // 결과가 다 그려진 뒤 한 번 더
+    const t2 = setTimeout(() => fetchWords(its.filter((it) => !it.cont && it.seg && it.seg.has_motion).map((it) => it.seg.gloss || it.gloss)), 300);   // 단어 다시 보기용 동작 미리 받기
+    // 결과가 다 올라온 뒤 재생 (아바타가 아직이면 준비되는 대로)
+    let t3 = 0;
+    const start = () => { t3 = setTimeout(play, 650); };
+    if (window.avatar) start(); else addEventListener("avatar-ready", start, { once: true });
+    return () => { clearTimeout(t1); clearTimeout(t2); removeEventListener("avatar-ready", start); };
+  }, [data]);
+
+  // 처음 한 번: 음성 입력·화면 맞추기·첫 로딩·예전 모듈(아바타·카메라·SOS) 불러오기
+  //  (화면에 처음 그려지기 전에: 로딩 화면 제목 위치를 잡은 뒤에 보이게 → 예전처럼 제목이 튀지 않음)
+  useLayoutEffect(() => {
+    const q = qRef.current;
+    // 음성 입력
+    voice.current = makeVoice({ q: () => q, form: () => $("form"), mic: () => $("mic"), wave: () => $("wave") });
+    const onResize = () => { fitPlaceholder(q); placeBoot(); balanceRows(olRef.current); };
+    addEventListener("resize", onResize);
+    document.fonts?.ready.then(() => { fitPlaceholder(q); placeBoot(); balanceRows(olRef.current); });   // 글꼴이 늦게 로드되면 폭이 바뀌므로 다시 맞춤
+    fitPlaceholder(q);
+    // 카메라 수어 팝업이 뜨기 시작하면 듣기를 그 순간 끔. (팝업이 떠 있을 때 마이크를 누르면 팝업 닫기와 듣기가 같은 클릭에서 같이 시작: sign/app.js)
+    const onSignOpen = () => { if (voice.current.isListening()) voice.current.endListening(); };
+    addEventListener("sign-open", onSignOpen);
+    // 듣는 중에 카메라·SOS 버튼을 누르면 그 순간 듣기를 끄고 지금까지 들은 글자는 버림 (입력창 비움). 그다음 팝업이 열림
+    const stopVoice = () => { if (voice.current.isListening()) { voice.current.endListening(); q.value = ""; voice.current.updateGo(); } };
+    for (const id of ["camBtn", "sosBtn"]) $(id).addEventListener("click", stopVoice, true);
+
+    // ---------- 첫 로딩 ----------
+    const boot = bootSteps(() => $("bootBar"));
+    const { avatarReady, cameraReady, sosReady } = signals();
+    preloadPages();
+    const warm = warmServer();
+    const examplesReady = fetchExamples();
+    const bootAll = Promise.all([
+      boot.add("avatar", avatarReady),
+      boot.add("server", Promise.race([warm, new Promise((r) => setTimeout(r, 15000))])),   // 서버 준비는 15초까지만 기다림
+      boot.add("examples", examplesReady),
+      boot.add("fonts", Promise.race([document.fonts ? document.fonts.ready : null, new Promise((r) => setTimeout(r, 3000))])),  // 글꼴은 3초까지만 기다림
+      boot.add("answers", Promise.race([answersReady, new Promise((r) => setTimeout(r, 20000))])),   // 예시 질문 답은 20초까지만 기다림
+      boot.add("camera", cameraReady),
+      boot.add("sos", Promise.race([sosReady, new Promise((r) => setTimeout(r, 8000))])),    // 지도 불러오기, 8초까지만
+      // 카메라: 모델 받기·엔진 시작·첫 계산까지 끝까지 기다림 (처음 한 번 약 30MB, 다음부터는 저장해 둔 것) → 사용 중 기다림 없음
+    ]);
+    // 너무 오래 걸리면(아주 느린 망) 3분 뒤에는 그냥 시작 (남은 준비는 뒤에서 계속)
+    Promise.race([bootAll, new Promise((r) => setTimeout(r, 180000))]).then(() => {
+      // 오프라인 모드: 나머지 예시 질문 답도 뒤에서 천천히 받아 둠 → 인터넷이 끊겨도 예시 질문은 답이 나옴 (web/sw.js 가 저장)
+      examplesReady.then((list) => list.forEach((e, i) => setTimeout(() => prefetchAnswer(e.question).catch(() => {}), 3000 + 800 * i)));
+      offlinePrecache();
+      window.clientLog("boot", { ...window.bootTimes, total: Math.round(performance.now()) });
+      flushSync(() => setBooting(false));          // 바로 사라짐 (페이드 없음)
+      window.toTop();
+      // 로딩 화면이 사라지면 입력창(과 예시 질문)이 아래에서 올라옴. 제목 '이음'은 제자리
+      [$("qrow"), $("examples")].forEach((x, i) =>
+        x.animate([{ transform: "translateY(40px)", opacity: 0 }, { transform: "none", opacity: 1 }],
+                  { duration: 550, delay: i * 100, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }));
+    });
+    placeBoot();   // 예시 질문까지 그려진 첫 화면 기준으로 로딩 제목 위치를 잡고 보이게
+    examplesReady.then((list) => {
+      if (list.length) { setPool(list); renderExamples(); }
+      placeBoot();
+    }).catch(() => {}).then(() => {
+      // 로딩 화면에서: 지금 보이는 예시 질문의 답을 미리 받아 둠
+      Promise.all(currentShown().map((e) => prefetchAnswer(e.question).catch(() => {}))).then(() => { answersDone(); answersDone = null; });
+    });
+    // 예전 모듈: 아바타 → 카메라 수어 입력 → SOS (화면 요소가 다 그려진 뒤)
+    loadExternal($("av"), $("stage"));
+    return () => { removeEventListener("resize", onResize); removeEventListener("sign-open", onSignOpen); };
+  }, []);
+
+  const pad = Math.max(0, SHOW - examples.length);
+  return (
+    <>
+      <Boot show={booting} />
+      <main className="app">
+        <section className="hero" aria-label="검색">
+          <h1>이음</h1>
+          <p className="notice">일부 단어의 수어 동작만 준비되어 있습니다.</p>
+          {/* 입력창 + SOS 버튼: 둘을 합친 덩어리가 예전 입력창 폭(640px)이고 가운데 */}
+          <div className="qrow" id="qrow">
+            <form className="query" id="form" onSubmit={(e) => { e.preventDefault(); if (!sosOpen()) run(); }}>  {/* 키보드 Enter: 늘 보내기 (SOS 팝업 중 제외) */}
+              <input id="q" name="q" ref={qRef} autoComplete="off" spellCheck="false" autoCorrect="off" autoCapitalize="off"
+                     placeholder="어떤 도움을 드릴까요?" aria-label="질문 또는 문장 입력" />
+              <div className="tools">
+                <canvas id="wave" aria-hidden="true" />
+                <button id="go" type="button" aria-label="수어로 보기" disabled={busy}
+                        onClick={() => { if (sosOpen()) return; if (voice.current?.isListening()) voice.current.endListening(); run(); }}><ArrowIcon /></button>
+                <button id="mic" type="button" aria-label="음성으로 질문하기" hidden={!SR}
+                        onClick={() => { if (!sosOpen()) voice.current.listen(); }}><MicIcon /></button>
+                <button id="camBtn" type="button" aria-label="카메라로 수어 입력"><CameraIcon /></button>
+              </div>
+            </form>
+            <button id="sosBtn" className="sos" type="button" aria-label="가장 가까운 응급실 찾기">SOS</button>
+          </div>
+          {/* 카메라 수어 입력 팝업 (모양 sign/popup.css, 동작 sign/app.js) */}
+          <div className="panel" id="panel" hidden>
+            <p className="notice">수어를 표현해 주세요.</p>
+            <section className="cam">
+              <video id="video" playsInline muted />
+              <canvas id="overlay" />
+            </section>
+            <div id="wordsWrap" hidden>
+              <p className="notice">표현하신 단어를 클릭해 주세요.</p>
+              <section className="box"><div id="words" /></section>
+            </div>
+            <div id="suggest" />
+          </div>
+          {/* SOS 팝업: 지도(위) + 가장 가까운 응급실 정보(아래). 모양은 카메라 팝업과 같음 (sign/popup.css), 동작 sos.js */}
+          <div className="panel" id="sosPanel" hidden>
+            <section className="map" id="sosMap" aria-label="응급실까지 경로 지도" />
+            <div id="sosInfo" aria-live="polite" hidden />   {/* 1순위·2순위 응급실 칸 (누르면 지도 경로가 그 병원으로) */}
+          </div>
+          <div className="examples" id="examples">
+            {examples.map((e) => (
+              <button key={e.question} type="button" onClick={() => { qRef.current.value = e.question; if (!touch) qRef.current.focus(); }}>{e.question}</button>   // 입력창에만 넣고, 화살표를 눌러야 넘어감 (휴대폰은 키보드 안 올림)
+            ))}
+            {/* 보여줄 예시가 모자라도(모두 물어봄) 그 자리는 그대로 비워 둠 → 아래 아바타·결과가 위로 툭 올라가지 않게 */}
+            {Array.from({ length: pad }, (_, i) => (
+              <button key={`pad${i}`} type="button" tabIndex={-1} aria-hidden="true" style={{ visibility: "hidden" }}>{" "}</button>
+            ))}
+          </div>
+        </section>
+
+        <div className="results" id="results">
+          <section className="stage-wrap" aria-label="수어 재생">
+            <div className="stage" id="stage">
+              <canvas id="av" aria-label="수어 아바타" />
+              <span className="loading" id="loading" />
+            </div>
+            <Glosses items={shownItems} olRef={olRef} />
+            <Controls data={data} />
+          </section>
+          <div className="info">
+            <Answer data={data} />
+            <Sources data={data} />
+          </div>
+        </div>
+      </main>
+    </>
+  );
+}
