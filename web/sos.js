@@ -322,15 +322,24 @@ function fitChips(root) {
 function toggleSev(t, quiet = false) {
   const box = t.parentElement.querySelector(".sev"), open1 = box.hidden || box.dataset.closing === "1";
   t.setAttribute("aria-expanded", String(open1));
+  // 접히거나 펴지는 도중에 다시 누르면 지금 높이에서 이어서 (처음부터 다시 하면 칸이 0 이나 다 편 높이로 튐)
+  const running = !box.hidden && box.getAnimations().length, bcs = running ? getComputedStyle(box) : null;
+  const from = running ? { height: `${box.getBoundingClientRect().height}px`, paddingTop: bcs.paddingTop, paddingBottom: bcs.paddingBottom } : null;
   box.getAnimations().forEach((a) => a.cancel());
   box.hidden = false; box.dataset.closing = "";
   arrange(box); fitChips(box);
   const cs = getComputedStyle(box), h = box.getBoundingClientRect().height;
-  if (open1 && !quiet) scrollInto(t.getBoundingClientRect().top - 16, t);   // 펼치면 제목(진료과 별 진료 가능 정보)이 화면 맨 위(16px)에 오도록
+  if (sheet()) {
+    // 휴대폰 시트: 지금(칸을 다 편 상태로 잰) 내용 높이에서 다 끝난 뒤의 내용 높이를 알고, 그에 맞춰 시트 안을 스프링으로 스크롤
+    //  펼침: 제목이 손잡이 바로 아래로 · 접힘: 지금 자리 그대로 (내용이 모자라면 남는 만큼만 위로)
+    const p = $("sosPanel"), after = sheetContent() - (open1 ? 0 : h);
+    const want = open1 && !quiet ? p.scrollTop + t.getBoundingClientRect().top - p.getBoundingClientRect().top - 28 : p.scrollTop;
+    sheetScrollTo(Math.min(want, after - p.clientHeight));
+  } else if (open1 && !quiet) scrollInto(t.getBoundingClientRect().top - 16, t);   // 펼치면 제목(진료과 별 진료 가능 정보)이 화면 맨 위(16px)에 오도록
   const full = { height: `${h}px`, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom }, zero = { height: "0px", paddingTop: "0px", paddingBottom: "0px" };
   box.style.overflow = "hidden";
   if (!open1) { box.dataset.closing = "1"; if (!quiet) shrinkPage(h); }
-  box.animate(open1 ? [zero, full] : [full, zero], ROLL).onfinish = () => {
+  box.animate(open1 ? [from || zero, full] : [from || full, zero], ROLL).onfinish = () => {
     box.style.overflow = "";
     if (!open1) { box.hidden = true; box.dataset.closing = ""; document.documentElement.style.minHeight = baseMin; }
   };
@@ -378,13 +387,39 @@ function shrinkPage(h) {
   const max = Math.max(0, after - innerHeight);
   if (scrollY > max + 1) window.__sign?.springScroll?.(max);
 }
+// ---------- 휴대폰 시트 안 스크롤 (토글·병원 바꾸기) ----------
+//  페이지와 같은 스프링으로 직접 움직임 (브라우저의 부드러운 스크롤은 쓰지 않음).
+//  접히는 칸 때문에 내용이 짧아져도 스크롤이 갑자기 끝으로 당겨지지 않게, 시트 맨 아래 빈 자리(.sheet-pad)로 그만큼 받쳐 두고
+//  스크롤이 목표에 닿으면 빈 자리는 저절로 0 이 됨. 토글을 연달아 눌러도 지금 위치·속도에서 새 목표로 이어서 움직임
+function sheetPad() {
+  const p = $("sosPanel");
+  let pad = p.querySelector(":scope > .sheet-pad");
+  if (!pad) { pad = document.createElement("div"); pad.className = "sheet-pad"; pad.setAttribute("aria-hidden", "true"); p.append(pad); }
+  return pad;
+}
+const sheetContent = () => $("sosPanel").scrollHeight - sheetPad().offsetHeight;   // 빈 자리를 뺀 내용 높이
+const rolling = () => [...$("sosInfo").querySelectorAll(".sev")].some((b) => b.getAnimations().length);
+let sheetAnim = 0, sheetY = 0, sheetV = 0, sheetGoal = 0, sheetLast = 0;
+function sheetScrollTo(goal) {
+  const p = $("sosPanel"), pad = sheetPad();
+  sheetGoal = Math.max(0, goal);
+  if (!sheetAnim) { sheetY = p.scrollTop; sheetV = 0; sheetLast = performance.now(); }   // 움직이는 중이면 지금 위치·속도 그대로
+  cancelAnimationFrame(sheetAnim);
+  const w = (2 * Math.PI) / SPRING.response, k = 2 * SPRING.damping * w;
+  const step = (t) => {
+    const dt = Math.min(0.032, (t - sheetLast) / 1000 || 0.016); sheetLast = t;
+    sheetV += (-w * w * (sheetY - sheetGoal) - k * sheetV) * dt; sheetY += sheetV * dt;
+    const settled = Math.abs(sheetY - sheetGoal) < 0.5 && Math.abs(sheetV) < 5;
+    if (settled) { sheetY = sheetGoal; sheetV = 0; }
+    pad.style.height = `${Math.max(0, Math.ceil(sheetY + p.clientHeight - sheetContent()))}px`;   // 지금 스크롤 자리가 내용보다 아래면 그만큼 받침
+    p.scrollTop = sheetY;
+    sheetAnim = settled && !rolling() ? 0 : requestAnimationFrame(step);   // 칸이 접히고 펴지는 동안은 계속 받침을 맞춤
+    if (!sheetAnim) pad.style.height = `${Math.max(0, Math.ceil(p.scrollTop + p.clientHeight - sheetContent()))}px`;
+  };
+  sheetAnim = requestAnimationFrame(step);
+}
 function scrollInto(by, target) {
-  if (sheet()) {                                       // 시트: 페이지 대신 시트 안을 스크롤 (target 이 시트 맨 위 손잡이 아래로, 없으면 맨 위로)
-    const p = $("sosPanel");
-    const to = target ? p.scrollTop + target.getBoundingClientRect().top - p.getBoundingClientRect().top - 28 : 0;
-    p.scrollTo({ top: Math.max(0, to), behavior: "smooth" });
-    return;
-  }
+  if (sheet()) { sheetScrollTo(target ? $("sosPanel").scrollTop + target.getBoundingClientRect().top - $("sosPanel").getBoundingClientRect().top - 28 : 0); return; }   // 시트: 시트 안을 (target 이 손잡이 바로 아래로, 없으면 맨 위로)
   if (Math.abs(by) < 1) return;
   if (by < 0 && scrollY + by < 0) by = -scrollY;
   const to = scrollY + by, need = Math.ceil(to + innerHeight);
@@ -456,6 +491,7 @@ function popTo(show) {
     // 카메라 팝업과 같은 기준: 다 닫힌 뒤 다시 열면 완전히 처음부터 (정보 칸 비움, 지도 표시 지움, 위치 찾기·응급실 조회도 새로).
     //  닫히는 도중에 다시 누르면 보던 그대로
     $("sosInfo").hidden = true; $("sosInfo").innerHTML = ""; shown = null; sel = 0; lastPos = null;
+    cancelAnimationFrame(sheetAnim); sheetAnim = 0; el.querySelector(":scope > .sheet-pad")?.style.setProperty("height", "0px"); el.scrollTop = 0;
     layers.forEach((l) => l.setMap(null)); layers = [];   // 지도 틀은 그대로 두고 표시만 지움 (지도를 새로 만들면 경로 선이 안 그려지는 때가 있음)
     el.hidden = false;
     window.__sign?.place?.(el);

@@ -107,6 +107,7 @@
    화면 폭 전체, 위쪽 모서리만 둥글게, 맨 위 손잡이(끌어내리면 닫힘). 열 때 페이지를 내려 입력창을 화면 위쪽에 두고,
    시트는 늘 입력창(+SOS) 바로 아래(--sheet-top)까지 (내용이 짧으면 아래는 빈칸, 길면 시트 안에서 스크롤). 아이폰 홈 막대 자리만큼 아래 여백 */
 .sheet-grab { display: none; }
+#sosPanel > .sheet-pad { margin: 0 !important; }   /* 칸 사이 간격(12px) 규칙에서 빼기 */
 @media (hover: none) and (pointer: coarse) and (orientation: portrait) {
   body:has(#qrow) #panel, body:has(#qrow) #sosPanel {
     position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; z-index: 60;
@@ -115,6 +116,7 @@
     box-shadow: 0 -6px 24px rgba(0, 0, 0, .18);
   }
   body:has(#qrow) #sosPanel::after { display: none; }
+  body:has(#qrow) #sosPanel > .sheet-pad { margin: 0; height: 0; }   /* 토글이 접히는 동안 스크롤이 튀지 않게 받쳐 두는 빈 자리 (sos.js) */
   /* 높이가 고정이라 내용이 넘쳐도 칸(지도·카메라)이 줄어들지 않게: 칸마다 제 높이 그대로, 넘치는 만큼은 시트 안 스크롤
      (줄어들면 지도가 원래 크기로 그려져 아래 병원 칸을 덮음) — 위 grid-auto-rows: max-content */
   /* 시트가 떠 있는 동안 화면 위로 밀려 올라간 제목·안내 문구는 app.js(hideOffscreen)가 숨김 */
