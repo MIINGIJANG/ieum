@@ -385,6 +385,16 @@ let panelOpen = false, pop = { s: 1, sv: 0, o: 1, ov: 0, ts: 1, to: 1, raf: 0, l
 // 팝업 자리·크기: 입력창 아래 12px, 가운데. 가로 길이는 카메라 칸에 맞춰 (입력창보다 넓지 않게)
 let panelGap = null;   // 입력창 아랫면 ~ 팝업 윗면
 function placePanel(p = $("panel")) {   // SOS 팝업(sos.js)도 같은 자리·폭으로 씀
+  addGrab(p);
+  if (isSheet()) {
+    // 휴대폰: 화면 아래에 붙는 시트. 자리·폭은 CSS 가 정하고, 입력창(+SOS)은 가리지 않도록 그 아래까지만 올라옴
+    p.style.top = p.style.left = p.style.width = "";
+    const row = ($("qrow") || $("form")).getBoundingClientRect();
+    p.style.setProperty("--sheet-top", `${Math.max(0, Math.round(row.bottom + 8))}px`);
+    fitCam({ width: innerWidth }, p);
+    return;
+  }
+  p.style.removeProperty("--sheet-top");
   const f = $("form");
   const par = p.offsetParent || document.body, pr = par.getBoundingClientRect(), fr = f.getBoundingClientRect();
   const row = ($("qrow") || f).getBoundingClientRect();                  // 가로: 입력창+SOS 덩어리 가운데 (시험 페이지는 입력창)
@@ -423,8 +433,11 @@ function popOrigin() {
 }
 function popRender() {
   const el = $("panel");
-  el.style.opacity = String(Math.min(1, Math.max(0, pop.o)));
-  el.style.transform = Math.abs(pop.s - 1) < 0.001 ? "" : `scale(${pop.s})`;
+  if (isSheet()) sheetRender(el, pop);
+  else {
+    el.style.opacity = String(Math.min(1, Math.max(0, pop.o)));
+    el.style.transform = Math.abs(pop.s - 1) < 0.001 ? "" : `scale(${pop.s})`;
+  }
   el.style.pointerEvents = pop.to ? "" : "none";
 }
 function popStep(t) {
@@ -470,6 +483,51 @@ for (const ev of ["wheel", "touchstart", "keydown"]) addEventListener(ev, () => 
 let scrollBack = null;   // 팝업을 열 때 화면을 입력창이 위로 오게 내렸다면, 닫을 때 원래 자리로
 // 카메라 팝업을 열 때 화면을 얼마나 내릴지 (+ 아래로)
 const isPhone = () => matchMedia("(hover: none) and (pointer: coarse)").matches && innerHeight > innerWidth;
+
+// ---------- 휴대폰: 팝업을 화면 아래에서 올라오는 시트로 (shadcn Drawer 와 같은 방식) ----------
+//  - 휴대폰(터치·세로) 본 화면에서만. 컴퓨터·태블릿 가로는 예전처럼 입력창 아래 팝업
+//  - 열고 닫는 스프링은 팝업과 같고, 크기 대신 위치(아래 → 제자리)로 움직임. 페이지는 스크롤하지 않음
+//  - 위쪽 손잡이를 아래로 끌어 놓으면 닫힘 (조금만 끌면 제자리로). SOS 시트도 같은 방식 (sos.js)
+//  - 입력창(+SOS 버튼)은 가리지 않음: 시트는 그 아래까지만 올라오고, 내용이 길면 시트 안에서 스크롤
+//  - 시트 모양(모서리·손잡이·그림자)은 popup.css 의 같은 조건 @media
+const SHEET_MQ = "(hover: none) and (pointer: coarse) and (orientation: portrait)";
+const isSheet = () => !!document.getElementById("qrow") && matchMedia(SHEET_MQ).matches;
+function sheetRender(el, st) {
+  el.style.opacity = "";
+  const y = (1 - st.s) * 200;                         // s: 0.5(처음) → 아래로 100% · 1 → 제자리 · 0.2(닫힘) → 160%
+  el.style.transform = Math.abs(y) < 0.01 && !st.drag ? "" : `translateY(calc(${y.toFixed(2)}% + ${st.drag || 0}px))`;
+}
+// 손잡이: 시트 맨 위 28px. 맨 뒤에 붙여서 칸 사이 간격 규칙(:first-child)에 영향 없게 (시트가 아닐 때는 안 보임)
+function addGrab(el) {
+  if (el.querySelector(":scope > .sheet-grab")) return;
+  const g = document.createElement("div");
+  g.className = "sheet-grab"; g.setAttribute("aria-hidden", "true");
+  el.append(g);
+}
+// 끌어서 닫기. st: 그 팝업의 스프링 상태, render·reopen·close: 그 팝업의 그리기·제자리로·닫기
+function sheetDrag(el, st, render, reopen, close) {
+  let y0 = null, dy = 0, t0 = 0;
+  el.addEventListener("pointerdown", (e) => {
+    if (!isSheet() || !st.to || !e.target.closest?.(".sheet-grab")) return;
+    y0 = e.clientY; dy = 0; t0 = performance.now();
+    cancelAnimationFrame(st.raf); st.raf = 0; st.sv = 0;
+    try { e.target.setPointerCapture(e.pointerId); } catch {}
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (y0 == null) return;
+    dy = Math.max(0, e.clientY - y0);                 // 위로는 안 끌림
+    st.drag = dy; render();
+  });
+  const end = () => {
+    if (y0 == null) return;
+    y0 = null;
+    const h = el.getBoundingClientRect().height || 1, v = dy / Math.max(1, performance.now() - t0);
+    st.s -= dy / h / 2; st.drag = 0;                  // 끌어 놓은 자리에서 스프링이 이어서 움직이게
+    if (dy > h * 0.25 || (dy > 24 && v > 0.5)) close(); else reopen();
+  };
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointercancel", end);
+}
 function camScrollBy() {
   const ex = document.getElementById("examples");
   if (isPhone() && ex && ex.getClientRects().length) return ex.getBoundingClientRect().bottom;   // 예시 질문 박스 아래 끝이 화면 맨 위에
@@ -487,7 +545,7 @@ function openPanel(pre = null) {
   //  - 컴퓨터: 입력창이 화면 위쪽(16px)에
   //  - 스마트폰(터치 화면·세로): 카메라 칸이 세로로 길어서 예시 질문 박스까지 모두 화면 위로 가려지는 곳까지
   //  팝업은 커지는 중이라 아직 페이지가 짧으므로, 내릴 수 있게 페이지 최소 높이를 잡아 둠 (닫히면 풂)
-  const by = camScrollBy();
+  const by = isSheet() ? 0 : camScrollBy();   // 휴대폰 시트는 화면 아래에서 올라오므로 페이지를 내리지 않음
   if (Math.abs(by) > 2) {
     scrollBack ??= scrollY;
     document.body.style.minHeight = `${Math.ceil(scrollY + by + innerHeight)}px`;
@@ -582,5 +640,6 @@ function measureNotice() {
 }
 document.fonts?.ready.then(measureNotice);
 prepare().catch(() => {});   // 페이지를 열면 바로 모델 준비 (카메라 권한은 팝업을 열 때 물음)
-window.__sign = { opts, items, renderWords, draw, place: placePanel, springScroll, closePanel, isOpen: () => panelOpen, whenClosed, docWords: (ws) => docWords(ws, domain), rec, addItem,
+sheetDrag($("panel"), pop, popRender, () => popTo(true), closePanel);   // 휴대폰 시트: 손잡이를 끌어내리면 닫힘
+window.__sign = { opts, items, renderWords, draw, place: placePanel, springScroll, closePanel, isSheet, sheetRender, sheetDrag, isOpen: () => panelOpen, whenClosed, docWords: (ws) => docWords(ws, domain), rec, addItem,
   classify: (f) => classify(rec, f, opts, domainIdx, protos) };
