@@ -326,7 +326,7 @@ function toggleSev(t, quiet = false) {
   box.hidden = false; box.dataset.closing = "";
   arrange(box); fitChips(box);
   const cs = getComputedStyle(box), h = box.getBoundingClientRect().height;
-  if (open1 && !quiet) scrollInto(t.getBoundingClientRect().top - 16);   // 펼치면 제목(진료과 별 진료 가능 정보)이 화면 맨 위(16px)에 오도록
+  if (open1 && !quiet) scrollInto(t.getBoundingClientRect().top - 16, t);   // 펼치면 제목(진료과 별 진료 가능 정보)이 화면 맨 위(16px)에 오도록
   const full = { height: `${h}px`, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom }, zero = { height: "0px", paddingTop: "0px", paddingBottom: "0px" };
   box.style.overflow = "hidden";
   if (!open1) { box.dataset.closing = "1"; if (!quiet) shrinkPage(h); }
@@ -364,12 +364,13 @@ $("sosInfo").addEventListener("click", (e) => {
   moveFirst(b);                                          // 고른 병원 칸을 지도 바로 아래(맨 위)로
   drawMap(lastPos, list[i]);
   // 바뀐 경로를 바로 볼 수 있게 언제나 팝업을 열 때 자리(입력창이 화면 위쪽 16px)로
-  scrollInto($("form").getBoundingClientRect().top - 16);
+  scrollInto($("form").getBoundingClientRect().top - 16, null);
 });
 let baseMin = "";   // 팝업을 열 때 잡아 둔 페이지 최소 높이 (토글로 늘렸다가 접으면 여기로 되돌림)
 // 화면을 by 만큼(+ 아래, - 위) 팝업과 같은 스프링으로 움직임. 아래로 내릴 자리가 모자라면 페이지 최소 높이를 늘려 둠 (닫히면 풂)
 // 토글을 접어 팝업이 h 만큼 줄어들 때: 늘려 둔 페이지 높이를 되돌리고, 그 때문에 화면 아래가 비면 접히는 동안 같이 올려 줌
 function shrinkPage(h) {
+  if (sheet()) return;                                // 시트는 시트 안에서 스크롤 (페이지 높이를 건드리지 않음)
   const de = document.documentElement, cur = de.style.minHeight;
   de.style.minHeight = baseMin;
   const after = Math.max(parseFloat(baseMin) || 0, de.scrollHeight - h);   // 다 접힌 뒤 페이지 높이
@@ -377,7 +378,13 @@ function shrinkPage(h) {
   const max = Math.max(0, after - innerHeight);
   if (scrollY > max + 1) window.__sign?.springScroll?.(max);
 }
-function scrollInto(by) {
+function scrollInto(by, target) {
+  if (sheet()) {                                       // 시트: 페이지 대신 시트 안을 스크롤 (target 이 시트 맨 위 손잡이 아래로, 없으면 맨 위로)
+    const p = $("sosPanel");
+    const to = target ? p.scrollTop + target.getBoundingClientRect().top - p.getBoundingClientRect().top - 28 : 0;
+    p.scrollTo({ top: Math.max(0, to), behavior: "smooth" });
+    return;
+  }
   if (Math.abs(by) < 1) return;
   if (by < 0 && scrollY + by < 0) by = -scrollY;
   const to = scrollY + by, need = Math.ceil(to + innerHeight);
@@ -408,13 +415,20 @@ let openWait = [];
 let closeWait = [];
 const whenClosed = () => ($("sosPanel").hidden ? Promise.resolve() : new Promise((r) => closeWait.push(r)));
 window.__sos = { whenClosed, isOpen: () => open };
+// 휴대폰 시트: 손잡이를 끌어내리면 닫힘 (sign/app.js 의 도우미를 씀. 처음 열 때 한 번 연결)
+let dragHooked = false;
+const hookDrag = () => { if (dragHooked || !window.__sign?.sheetDrag) return; dragHooked = true; window.__sign.sheetDrag($("sosPanel"), pop, render, () => popTo(true), closePanel); };
 // 카메라 팝업이 뜨면, 아직 열리기 전에 기다리던 SOS 요청(위치 묻기 등)은 취소
 addEventListener("sign-open", () => { if (!open) { gen++; cancelLocate(); } });
 const opened = () => (pop.to === 1 && !pop.raf ? Promise.resolve() : new Promise((r) => openWait.push(r)));
+const sheet = () => !!window.__sign?.isSheet?.();   // 휴대폰: 화면 아래에서 올라오는 시트 (카메라 팝업과 같음, sign/app.js)
 function render() {
   const el = $("sosPanel");
-  el.style.opacity = String(Math.min(1, Math.max(0, pop.o)));
-  el.style.transform = Math.abs(pop.s - 1) < 0.001 ? "" : `scale(${pop.s})`;
+  if (sheet()) window.__sign.sheetRender(el, pop);
+  else {
+    el.style.opacity = String(Math.min(1, Math.max(0, pop.o)));
+    el.style.transform = Math.abs(pop.s - 1) < 0.001 ? "" : `scale(${pop.s})`;
+  }
   el.style.pointerEvents = pop.to ? "" : "none";
 }
 function step(t) {
@@ -447,12 +461,13 @@ function popTo(show) {
   if (!pop.raf) { pop.last = performance.now(); pop.raf = requestAnimationFrame(step); }
 }
 function openPanel(p) {
+  hookDrag();
   open = true; shownGen = gen; $("sosBtn").classList.add("on");
   dispatchEvent(new Event("sos-open"));   // 카메라 쪽: 아직 열리기 전에 기다리던 카메라 요청은 취소
   document.body.classList.add("sos-open");
   popTo(true);
   const top = $("form").getBoundingClientRect().top;   // 카메라 팝업처럼 입력창이 화면 위쪽(16px)에 오도록
-  if (Math.abs(top - 16) > 2) {
+  if (!sheet() && Math.abs(top - 16) > 2) {          // 휴대폰 시트는 페이지를 내리지 않음
     scrollBack ??= scrollY;
     document.documentElement.style.minHeight = baseMin = `${Math.ceil(scrollY + top - 16 + innerHeight)}px`;
     requestAnimationFrame(() => { if (open) window.__sign?.springScroll?.(scrollY + $("form").getBoundingClientRect().top - 16); });
