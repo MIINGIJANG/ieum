@@ -117,10 +117,7 @@
   body:has(#qrow) #sosPanel::after { display: none; }
   /* 높이가 고정이라 내용이 넘쳐도 칸(지도·카메라)이 줄어들지 않게: 칸마다 제 높이 그대로, 넘치는 만큼은 시트 안 스크롤
      (줄어들면 지도가 원래 크기로 그려져 아래 병원 칸을 덮음) — 위 grid-auto-rows: max-content */
-  /* 시트가 떠 있는 동안 입력창 위의 제목·안내 문구는 숨김: 아이폰은 화면 맨 위(상태 표시줄 자리)에도 페이지가 비쳐 보여서 반쯤 보이지 않게 */
-  body:has(#qrow) .hero > h1, body:has(#qrow) .hero > .notice { transition: opacity .2s; }
-  body:has(#qrow).sign-open .hero > h1, body:has(#qrow).sign-open .hero > .notice,
-  body:has(#qrow).sos-open .hero > h1, body:has(#qrow).sos-open .hero > .notice { opacity: 0; }
+  /* 시트가 떠 있는 동안 화면 위로 밀려 올라간 제목·안내 문구는 app.js(hideOffscreen)가 숨김 */
   body:has(#qrow) .sheet-grab { display: block; position: absolute; top: 0; left: 0; right: 0; height: 28px; touch-action: none; cursor: grab; margin: 0; }
   body:has(#qrow) .sheet-grab::before { content: ""; position: absolute; top: 10px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: var(--ink); opacity: .3; }
 }
