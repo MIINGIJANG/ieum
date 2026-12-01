@@ -1,65 +1,66 @@
-/* 이음 화면 모양 (예전 web/index.html 의 <style>). 색은 검정·흰색·회색 세 가지 (+ SOS 빨강·듣는 중 주황) */
-  /* 색은 shadcn 색 이름으로 한 곳에서 관리 (값은 예전 이음 색 그대로). 부품(버튼·칩 등)은 이 이름만 씀
-     검정 · 흰색 · 회색 (회색 #767676 은 흰 바탕·검정 바탕 모두 글자 대비 4.5:1 이상). 듣는 중 마이크 주황색, SOS 빨강만 예외 */
+/* 이음 화면 모양 (예전 web/index.html 의 <style>). 색은 검정·흰색·회색 (+ SOS 빨강·듣는 중 주황 등 뜻이 있는 색) */
+  /* 색은 shadcn 색 이름으로 한 곳에서 관리. 부품(버튼·칩·카메라·SOS 시트)은 이 이름만 씀
+     회색 계열은 shadcn zinc(살짝 차가운 회색). 상자는 테두리 없이 바탕색으로 구분하므로 shadcn 기본값보다 조금 진하게 맞춤
+     지금 표현 중인 수어 블록(active)·키보드 테두리(ring)는 예전 무채색 그대로. 듣는 중 주황, SOS 빨강, 카메라 초록, 현위치 파랑은 예외 */
   :root {
     --background: #ffffff;           /* 페이지 배경 */
-    --foreground: #000000;           /* 글자·아이콘 */
-    --secondary: #e8e8e8;            /* 박스·버튼 배경 (배경과 색으로 구분, 테두리 없음) */
-    --secondary-foreground: #000000;
-    --card: #e8e8e8;                 /* 답변·출처 상자 */
-    --card-foreground: #000000;
-    --muted: #e8e8e8;
-    --muted-foreground: #767676;     /* 보조 글자 */
-    --input: #e8e8e8;                /* 입력창 배경 */
-    --primary: #000000;              /* 진한 강조 */
+    --foreground: oklch(0.141 0.005 285.823);   /* 글자·아이콘 (zinc 950) */
+    --secondary: oklch(0.93 0.004 286);        /* 박스·버튼 배경 (배경과 색으로 구분, 테두리 없음) */
+    --secondary-foreground: oklch(0.141 0.005 285.823);
+    --card: oklch(0.93 0.004 286);             /* 답변·출처 상자 */
+    --card-foreground: oklch(0.141 0.005 285.823);
+    --muted: oklch(0.93 0.004 286);
+    --muted-foreground: #767676;     /* 보조 글자 (아래 밝은·어두운 화면 규칙이 글자색으로 덮음) */
+    --input: oklch(0.93 0.004 286);            /* 입력창 배경 */
+    --primary: oklch(0.141 0.005 285.823);      /* 진한 강조 */
     --primary-foreground: #ffffff;   /* 진한 바탕 위 글자 */
-    --accent: #dcdcdc;               /* 누를 수 있는 것에 마우스를 올렸을 때 */
-    --accent-foreground: #000000;
-    --active: #5f5f5f;               /* 지금 표현 중인 수어 블록 (흰 글씨) */
+    --accent: oklch(0.895 0.006 286);          /* 누를 수 있는 것에 마우스를 올렸을 때 · 카메라·SOS 시트 바탕 */
+    --accent-foreground: oklch(0.141 0.005 285.823);
+    --active: #5f5f5f;               /* 지금 표현 중인 수어 블록 (흰 글씨) — 강조는 예전 그대로 */
     --active-foreground: #ffffff;
-    --nomo-foreground: #5f5f5f;      /* 표현할 수 없는 수어 블록 글자 */
+    --nomo-foreground: oklch(0.47 0.01 286);   /* 표현할 수 없는 수어 블록 글자 (상자 위 대비 4.5:1 이상) */
     --destructive: #ff3b30;          /* SOS · 도착 병원 · 도착 핀 */
     --destructive-foreground: #ffffff;   /* SOS 빨강 위 글자 */
     --camera-on: #34c759;            /* 카메라 켜짐 (입력창 카메라 아이콘) */
     --location: #007aff;             /* SOS 지도: 현위치 핀 · 경로 선 */
     --listening: #f39a45;            /* 듣는 중 마이크 */
-    --border: #000000;               /* 출처 표 선: 라이트 검정, 다크 흰색 */
+    --border: oklch(0.141 0.005 285.823);   /* 출처 표 선: 라이트 글자색, 다크 흰색 */
     --ring: #000000;                 /* 키보드로 옮겼을 때 테두리 */
     --radius: 8px;                   /* 버튼·블록 모서리 */
     --block-gap: 20px;         /* 화면의 모든 박스·요소 사이 세로 간격 (하나로 통일) */
     --font: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
     color-scheme: light;
   }
-  /* 기기 설정이 다크 모드면 자동으로 어두운 화면 (검정·흰색만 서로 바뀜, 회색은 같음) */
+  /* 기기 설정이 다크 모드면 자동으로 어두운 화면 */
   @media (prefers-color-scheme: dark) {
     :root {
-      --background: #242526;
-      --foreground: #ffffff;
-      --secondary: #3e3f40;
-      --secondary-foreground: #ffffff;
-      --card: #3e3f40;
-      --card-foreground: #ffffff;
-      --muted: #3e3f40;
-      --input: #3e3f40;
-      --primary: #ffffff;
+      --background: oklch(0.2 0.006 286);   /* 아주 어두운 zinc (SOS 지도 빈 칸 색도 이 값에 맞춤: popup.css) */
+      --foreground: oklch(0.985 0 0);
+      --secondary: oklch(0.3 0.008 286);
+      --secondary-foreground: oklch(0.985 0 0);
+      --card: oklch(0.3 0.008 286);
+      --card-foreground: oklch(0.985 0 0);
+      --muted: oklch(0.3 0.008 286);
+      --input: oklch(0.3 0.008 286);
+      --primary: oklch(0.985 0 0);
       --primary-foreground: #000000;
-      --accent: #48494a;
-      --accent-foreground: #ffffff;
-      --active: #0d0d0e;
-      --nomo-foreground: #0d0d0e;
-      --border: #ffffff;
+      --accent: oklch(0.36 0.01 286);
+      --accent-foreground: oklch(0.985 0 0);
+      --active: #0d0d0e;                 /* 강조는 예전 그대로 */
+      --nomo-foreground: oklch(0.16 0.005 286);
+      --border: oklch(0.985 0 0);
       --ring: #ffffff;
       color-scheme: dark;
     }
   }
-  /* 다크 모드: 라이트 모드와 같은 배치 (글자 모두 흰색, 표현 중 블록 #0d0d0e + 흰 글씨, 마우스 올림 #48494a) */
+  /* 다크 모드: 라이트 모드와 같은 배치 (글자 모두 글자색, 표현 중 블록 #0d0d0e + 흰 글씨) */
   @media (prefers-color-scheme: dark) {
-    :root { --muted-foreground: #ffffff; }
+    :root { --muted-foreground: oklch(0.985 0 0); }
     :root ol.glosses li.fs::after { opacity: 1; }
   }
-  /* 라이트 모드: 글자는 예외 없이 모두 검정, 표현 중 수어 블록만 흰 글씨 + #5f5f5f 박스 */
+  /* 라이트 모드: 글자는 예외 없이 모두 글자색(zinc 950), 표현 중 수어 블록만 흰 글씨 + #5f5f5f 박스 */
   @media (prefers-color-scheme: light) {
-    :root { --muted-foreground: #000000; }
+    :root { --muted-foreground: oklch(0.141 0.005 285.823); }
     :root ol.glosses li.fs::after { opacity: 1; }
   }
   /* 기본 초기화: base 층 (shadcn 부품의 Tailwind 클래스가 이 규칙보다 앞서도록. 화면 모양은 같음) */
