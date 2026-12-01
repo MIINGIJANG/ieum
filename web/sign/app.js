@@ -410,7 +410,7 @@ function placePanel(p = $("panel")) {   // SOS 팝업(sos.js)도 같은 자리·
     p.style.top = p.style.left = p.style.width = "";
     const row = ($("qrow") || $("form")).getBoundingClientRect();
     p.style.setProperty("--sheet-top", `${Math.round(16 + row.height + 8)}px`);
-    fitCam({ width: innerWidth }, p);
+    fitCam({ width: innerWidth - 2 * (SHEET_SIDE - 12) }, p, true);   // 큰 칸(카메라·지도·단어·질문·병원)은 양옆 여백 = 위 여백(28px)
     return;
   }
   p.style.removeProperty("--sheet-top");
@@ -431,10 +431,11 @@ function placePanel(p = $("panel")) {   // SOS 팝업(sos.js)도 같은 자리·
   p.style.left = `${row.left + (row.width - w) / 2 - pr.left}px`;        // 입력창(+SOS) 아래 가운데
 }
 // 카메라 칸·단어 칸·질문 칸 가로 길이(= 팝업 안쪽 폭): 나올 수 있는 질문 중 가장 긴 것이 줄바꿈 없이 들어가는 폭 (입력창보다 넓지 않게)
-function fitCam(fr, p = $("panel")) {
+//  fill: 휴대폰 시트는 질문 길이와 상관없이 쓸 수 있는 폭을 모두 씀 (카메라 칸은 비율 그대로라 세로도 같이 커짐)
+function fitCam(fr, p = $("panel"), fill = false) {
   const full = fr.width - 24;
   const longest = Math.max(0, ...examples.map(textWidth));
-  const cam = Math.round(Math.min(full, Math.ceil(longest) + 20 + 16 + 2));   // 글자 + 블럭 안 여백(좌우 10px) + 칸 안 여백(좌우 8px)
+  const cam = Math.round(fill ? full : Math.min(full, Math.ceil(longest) + 20 + 16 + 2));   // 글자 + 블럭 안 여백(좌우 10px) + 칸 안 여백(좌우 8px)
   // 휴대폰처럼 화면이 좁아 그 폭이 안 나오면, 질문 글자를 가장 긴 질문이 한 줄에 들어가는 크기로 줄임
   const base = parseFloat(getComputedStyle($("suggest")).fontSize) || 14;
   if (longest && cam < Math.ceil(longest) + 38) p.style.setProperty("--qfs", `${Math.floor(base * (cam - 38) / longest * 10) / 10}px`);
@@ -512,6 +513,7 @@ const isPhone = () => matchMedia("(hover: none) and (pointer: coarse)").matches 
 //  - 입력창(+SOS 버튼)은 가리지 않음: 시트는 늘 그 바로 아래까지 올라오고(내용이 짧으면 아래는 빈칸), 길면 시트 안에서 스크롤
 //  - 시트 모양(모서리·손잡이·그림자)은 popup.css 의 같은 조건 @media
 const SHEET_MQ = "(hover: none) and (pointer: coarse) and (orientation: portrait)";
+const SHEET_SIDE = 28;   // 시트 안 큰 칸의 양옆 여백 = 시트 위 여백(손잡이 자리, popup.css 의 padding-top 28px)
 const isSheet = () => !!document.getElementById("qrow") && matchMedia(SHEET_MQ).matches;
 function sheetRender(el, st) {
   el.style.opacity = "";
