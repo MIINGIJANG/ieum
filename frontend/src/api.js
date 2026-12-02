@@ -15,6 +15,19 @@ export function prefetchAnswer(q) {
   return answers.get(q);
 }
 
+// 번역 모드: 입력한 글 → 수어 단어·동작 (/translate, 문서 검색 없음). 입력하는 동안 잠시 멈추면 미리 받아 둠
+//  → 화살표를 누르는 순간 기다림 없이 내려가기 시작. 같은 글은 다시 받지 않음 (최근 20개만 기억)
+const translations = new Map();
+export function translateText(text) {
+  if (!translations.has(text)) {
+    translations.set(text, post("/translate", { text })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+      .catch((e) => { translations.delete(text); throw e; }));
+    if (translations.size > 20) translations.delete(translations.keys().next().value);
+  }
+  return translations.get(text);
+}
+
 // 질문 보내기: 미리 받아 둔 답(예시 질문)이 있으면 바로 씀 (서버에는 물어봤다는 기록만)
 export async function query(q) {
   if (answers.has(q)) {
