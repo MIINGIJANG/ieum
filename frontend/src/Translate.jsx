@@ -172,14 +172,17 @@ export function TranslatePane(props) {
 
   // 카메라(수어 → 한글): 카메라 칸 크기를 미리 맞춰 그만큼 커튼을 내리고, 다 내려오면 카메라를 켬. 인식·단어 칸은 카메라 팝업과 같음.
   //  단어를 고르면 입력창에: 하나면 그 단어, 둘 이상이면 고른 단어로 만든 가장 자연스러운 문장 (/compose). 고르고 빼면 늘 새로 만듦
-  function openCam() {
+  async function openCam() {
     if (from !== "ksl" || !window.__sign?.embed) return;
     tts.current.stop(); stopVoice();
+    const pre = await window.__sign.embedAsk();           // 누르는 순간 권한부터 (거절·카메라 없음이면 열지 않음)
+    if (!pre) return;
+    const stream = pre === "granted" ? null : pre;
     const go = () => {
       flushSync(() => setView("cam"));
       window.__sign.embed(camHost.current, onPick);
       if (!open) setTurns((t) => t + 1);
-      rollTo(true, () => window.__sign.embedStart());
+      rollTo(true, () => window.__sign.embedStart(stream));
     };
     if (open && view !== "cam") rollTo(false, go); else if (!open) go();
   }
