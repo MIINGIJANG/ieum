@@ -5,7 +5,7 @@
 //  2줄: 입력창 + 오른쪽 아이콘 [↓ 보내기][마이크 또는 카메라] — 한글 → 수어는 마이크, 수어 → 한글은 카메라 (채팅 입력창과 같은 배치)
 //  ⇌ 는 누를 때마다 시계 방향으로 180도 돎 (버튼 상자는 그대로). 커튼이 열린 상태에서 ↓ 를 다시 누르면 지금 입력한 글로 다시 번역·재생
 //  아바타는 하나뿐이라 번역 모드에서는 채팅 화면의 아바타(#stage)를 이 상자의 자리(.tslot)로 옮겨 씀 (App.jsx)
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,7 @@ import { ArrowIcon, CameraIcon, MicIcon } from "./icons.jsx";
 import { balanceRows } from "./layout.js";
 import { loadPlayback, play, stop } from "./player.js";
 import { Glosses, buildItems } from "./Results.jsx";
+import { SR, fitPlaceholder, makeVoice } from "./voice.js";
 
 const LANG = { ko: "한글", ksl: "수어" };
 const EASE = "cubic-bezier(.3,.7,.2,1)";
@@ -34,6 +35,16 @@ export function TranslatePane(props) {
   const label = useRef({}), before = useRef(null);
   const qRef = useRef(null), curtain = useRef(null), olRef = useRef(null), roll = useRef(null), seq = useRef(0), timer = useRef(0);
   const items = useRef([]);
+  const [busy, setBusy] = useState(false);                // 번역을 받는 동안 ↓ 흐리게 (채팅 입력창과 같음)
+  const form = useRef(null), mic = useRef(null), wave = useRef(null), voice = useRef(null);
+  // 음성 입력: 채팅 입력창과 같은 방식 (voice.js) — 듣는 동안 마이크 주황, 왼쪽에 소리 파형, 말한 내용이 입력창에
+  useEffect(() => {
+    voice.current = makeVoice({ q: () => qRef.current, form: () => form.current, mic: () => mic.current, wave: () => wave.current });
+    const fit = () => fitPlaceholder(qRef.current);       // 좁은 화면은 안내 문구가 잘리지 않을 만큼 글자를 줄임
+    fit(); addEventListener("resize", fit); document.fonts?.ready.then(fit);
+    return () => removeEventListener("resize", fit);
+  }, []);
+  const stopVoice = () => { if (voice.current?.isListening()) voice.current.endListening(); };
   if (data && items.current.data !== data) { items.current = buildItems(data); items.current.data = data; }
   const open = turns % 2 === 1;
 
@@ -61,9 +72,11 @@ export function TranslatePane(props) {
     const text = qRef.current.value.trim();
     if (!text) { qRef.current.focus(); return; }
     qRef.current.blur();                                   // 보낸 뒤에는 입력창 커서를 끔 (휴대폰은 키보드도 내려감)
+    stopVoice();
     if (!open) setTurns((t) => t + 1);                     // 커튼 열림 (열려 있으면 새 글로 바꿔 다시 재생)
     let d;
-    try { d = await translateText(text); } catch { return; }
+    setBusy(true);
+    try { d = await translateText(text); } catch { return; } finally { setBusy(false); }
     if (my !== seq.current) return;
     flushSync(() => setData(d));                           // 단어 블록을 그린 뒤 높이를 재고 내려감
     balanceRows(olRef.current);
@@ -82,6 +95,7 @@ export function TranslatePane(props) {
 
   const swap = () => {
     before.current = Object.fromEntries(Object.entries(label.current).map(([k, el]) => [k, el?.getBoundingClientRect().left]));
+    stopVoice();
     if (open) { seq.current++; stop(); rollTo(false); setTurns((t) => t + 1); }   // 열려 있으면 커튼을 올리고 화살표도 ↓ 로
     setFrom((f) => (f === "ko" ? "ksl" : "ko"));
     setSpins((n) => n + 1);                                // ⇌ 는 누를 때마다 시계 방향으로 180도 (버튼 상자는 그대로)
@@ -108,15 +122,18 @@ export function TranslatePane(props) {
         {Lang(order[1])}
       </div>
       <div className="tbox">   {/* 입력창 + 커튼(아바타·단어)을 한 상자에: 커튼이 내려가면 상자가 아래로 늘어남 */}
-      <form className="tquery" onSubmit={(e) => { e.preventDefault(); send(); }}>
-        <Input ref={qRef} className="bg-background pl-8 pr-[88px]" placeholder="번역할 내용을 입력하세요" aria-label="번역할 내용" autoComplete="off"
-               onInput={prefetch} />
+      <form className="tquery" ref={form} onSubmit={(e) => { e.preventDefault(); send(); }}>
+        <Input ref={qRef} className="bg-background pl-8 pr-[88px]" placeholder="번역할 내용을 입력하세요" aria-label="번역할 내용"
+               autoComplete="off" spellCheck="false" autoCorrect="off" autoCapitalize="off" onInput={prefetch} />
         <div className="ttools">
-          <Button variant="ghost" size="icon" className="tgo" aria-label="번역하기" onClick={send}>
+          <canvas className="twave" ref={wave} aria-hidden="true" />
+          <Button variant="ghost" size="icon" className="tgo" aria-label="번역하기" disabled={busy} onClick={() => { stopVoice(); send(); }}>
             <ArrowIcon />
           </Button>
-          <Button key={from} variant="ghost" size="icon" className="tswapin"
-                  aria-label={from === "ko" ? "음성으로 입력" : "카메라로 수어 입력"}>{from === "ko" ? <MicIcon /> : <CameraIcon />}</Button>
+          {from === "ko"
+            ? <Button key="mic" ref={mic} variant="ghost" size="icon" className="tswapin tmic" aria-label="음성으로 질문하기" hidden={!SR}
+                      onClick={() => voice.current?.listen()}><MicIcon /></Button>
+            : <Button key="cam" variant="ghost" size="icon" className="tswapin" aria-label="카메라로 수어 입력"><CameraIcon /></Button>}
         </div>
       </form>
       {/* 커튼: 입력창 아래, 같은 상자 안. 처음엔 접혀 있음 (높이 0) */}
