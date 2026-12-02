@@ -13,6 +13,7 @@ import { SR, fitPlaceholder, makeVoice, touch } from "./voice.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
+import { ModeSwitch } from "@/components/ui/mode-switch";
 
 const $ = (id) => document.getElementById(id);
 let answersDone;                                // 예시 질문 답 미리 받기가 끝나면 null (그 뒤로 새로 보이는 예시는 그때그때 받음)
@@ -88,6 +89,9 @@ export default function App() {
   const [examples, setExamples] = useState(() => visibleExamples());
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(false);
+  // 모드: 채팅(지금의 산업안전 질문) · 번역(말·글 ↔ 수어, 아직 내용 없음). body 의 data-mode 로도 알림
+  const [mode, setMode] = useState("chat");
+  useLayoutEffect(() => { document.body.dataset.mode = mode; }, [mode]);
   const qRef = useRef(null), olRef = useRef(null), voice = useRef(null);
   const items = useRef([]);
   if (data && data.mode !== "none" && items.current.data !== data) { items.current = buildItems(data); items.current.data = data; }
@@ -204,6 +208,8 @@ export default function App() {
     <>
       <Boot show={booting} progress={bootProgress} />
       <main className="app">
+        <ModeSwitch className="mode-switch" aria-label="모드" value={mode} onChange={setMode}
+                    options={[{ value: "chat", label: "채팅" }, { value: "translate", label: "번역" }]} />
         <section className="hero" aria-label="검색">
           <h1>이음</h1>
           <p className="notice">일부 단어의 수어 동작만 준비되어 있습니다.</p>
