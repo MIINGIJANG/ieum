@@ -158,6 +158,43 @@ def translate(req: Text, request: Request):
     return pipe.sign_text(req.text[:guard.MAX_TEXT])
 
 
+class Words(BaseModel):
+    words: list[str]
+
+
+_COMPOSE = {}
+
+
+@app.post("/compose")
+def compose_sentence(req: Words, request: Request):
+    """번역(수어 → 한글): 카메라로 고른 수어 단어들 → 그 단어로 만들 수 있는 가장 자연스러운 한국어 문장 하나.
+    단어 하나면 그대로. Claude 가 없거나 한도를 넘으면 단어를 이어 붙임. 입력은 저장·기록하지 않음."""
+    words = [w.strip() for w in req.words if w.strip()][:12]
+    if len(words) < 2:
+        return {"text": words[0] if words else ""}
+    key = tuple(words)
+    if key in _COMPOSE:
+        return {"text": _COMPOSE[key]}
+    text = " ".join(words)
+    if os.environ.get("ANTHROPIC_API_KEY") and guard.allow("compose", guard.who(request), 30):
+        try:
+            from ksl.rag import client
+            r = client().messages.create(
+                model=os.environ.get("LLM_MODEL", "claude-haiku-4-5-20251001"), max_tokens=120,
+                system=("한국수어 단어 나열을 자연스러운 한국어 문장 하나로 바꾼다. 주어진 단어의 뜻을 모두 살리고, 조사·어미·높임만 붙여 "
+                        "가장 자연스럽고 짧은 문장으로. 단어에 없는 내용은 덧붙이지 않는다. 문장만 출력."),
+                messages=[{"role": "user", "content": " / ".join(words)}])
+            out = "".join(b.text for b in r.content if getattr(b, "type", "") == "text").strip().splitlines()[0].strip()
+            if out:
+                text = out
+        except Exception:
+            pass
+    if len(_COMPOSE) > 500:
+        _COMPOSE.clear()
+    _COMPOSE[key] = text
+    return {"text": text}
+
+
 @app.get("/demo_sentences")
 def demo_sentences():
     """조원이 확정한 안내 문장 목록 (웹 예시 버튼용)."""
