@@ -632,7 +632,7 @@ $("camBtn").onclick = async () => {
 // 팝업이 떠 있을 때 팝업 밖을 누르면 그 순간 팝업이 닫히기 시작함.
 //  누른 곳이 버튼(예시 질문 등)이면 그 버튼도 그 순간 그대로 눌림 (예시 질문이 바로 입력창에 들어감), 빈 배경이면 닫기만
 document.addEventListener("click", (e) => {
-  if (!panelOpen || $("panel").contains(e.target) || $("camBtn").contains(e.target)) return;
+  if (!panelOpen || $("panel").contains(e.target) || $("camBtn").contains(e.target) || e.target.closest?.(".mode-switch")) return;   // 모드 전환은 닫지 않음 (화면째 내려갔다 그대로 돌아옴)
   closePanel();
   if (!e.target.closest?.("button, a, [role=button]")) { e.preventDefault(); e.stopPropagation(); }
 }, true);
