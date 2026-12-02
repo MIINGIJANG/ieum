@@ -109,6 +109,9 @@
   }
   .app > [data-pane][data-state="off"] { opacity: 0 !important; pointer-events: none; }
   .hero[data-state="off"] { margin-top: 12px; }
+  /* 질문 영역(안의 카메라·SOS 팝업 포함)은 늘 답변 영역(아바타)보다 위 층. 전환 중 반투명해지면 한 층으로 묶이는데,
+     그때 뒤에 오는 답변 영역이 위로 올라와 팝업 사이로 아바타가 비치지 않게 (격자 칸이라 position 없이 z-index 가 먹음) */
+  .app > .hero { z-index: 1; }
   .results[data-state="off"], .hero[data-state="off"] #panel, .hero[data-state="off"] #sosPanel { translate: 0 12px; }
   .app > [data-pane][data-state="gone"] { display: none !important; }
   .results[data-risen] { animation: none !important; }   /* 답변이 한 번 올라온 뒤에는 올라오는 애니메이션을 뗌 (모드 전환으로 다시 보일 때 또 올라오지 않고 위 전환만) */
