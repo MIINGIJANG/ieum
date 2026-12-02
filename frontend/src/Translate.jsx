@@ -20,6 +20,65 @@ const LANG = { ko: "한글", ksl: "수어" };
 const EASE = "cubic-bezier(.3,.7,.2,1)";
 const ROLL = { duration: 500, easing: EASE };   // 카메라 팝업 단어 칸이 늘어날 때와 같은 값 (sign/app.js ROLL)
 
+const SpeakerIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
+  </svg>
+);
+
+// 소리로 읽기: 말하는 위치(글자 경계 알림)를 따라 입력창 글을 왼쪽부터 주황으로 칠함.
+//  경계 알림 사이와, 알림을 주지 않는 음성에서는 말하는 속도를 어림해 부드럽게 이어 감 (물 흐르듯)
+function makeTTS({ input, mirror, form, onState }) {
+  const synth = window.speechSynthesis;
+  let id = 0, raf = 0, shown = 0, target = 0, t0 = 0, total = 0, textW = 0, rate = 0;
+  const width = (text, n) => {                            // 앞 n 글자의 그려진 폭 (입력창 글꼴로)
+    const cs = getComputedStyle(input()), g = document.createElement("canvas").getContext("2d");
+    g.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    return g.measureText(text.slice(0, n)).width;
+  };
+  function paint() {
+    const m = mirror(); if (!m) return;
+    m.style.setProperty("--p", `${shown.toFixed(1)}px`);
+  }
+  function loop(now) {
+    const est = Math.min(textW, (now - t0) / 1000 * rate);   // 어림: 시간 × 말하는 속도 (경계 알림이 오면 그쪽으로 당김)
+    target = Math.max(target, Math.min(est, textW));
+    shown += (target - shown) * 0.18;                      // 부드럽게 따라감
+    paint();
+    raf = requestAnimationFrame(loop);
+  }
+  function end(my) {
+    if (my !== id) return;
+    cancelAnimationFrame(raf);
+    shown = target = textW; paint();
+    setTimeout(() => { if (my === id) { form()?.classList.remove("speaking"); onState(false); } }, 400);
+  }
+  function stop() {
+    id++; cancelAnimationFrame(raf); synth?.cancel();
+    form()?.classList.remove("speaking"); onState(false);
+  }
+  function speak(text) {
+    if (!synth || !text) return;
+    stop();
+    const my = ++id;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "ko-KR";
+    const v = synth.getVoices().find((x) => /^ko/i.test(x.lang)); if (v) u.voice = v;
+    const inp = input(); inp.scrollLeft = 0;
+    const m = mirror(); m.textContent = text;
+    textW = width(text, text.length); total = text.length; shown = target = 0; paint();
+    rate = textW / Math.max(0.8, total / 6.5);             // 한국어 보통 속도 약 초당 6.5글자
+    u.onstart = () => { if (my !== id) return; t0 = performance.now(); raf = requestAnimationFrame(loop); };
+    u.onboundary = (e) => { if (my === id) target = Math.max(target, width(text, e.charIndex + (e.charLength || 1))); };
+    u.onend = () => end(my);
+    u.onerror = () => end(my);
+    form()?.classList.add("speaking"); onState(true);
+    t0 = performance.now();
+    synth.speak(u);
+  }
+  return { speak, stop };
+}
+
 const SwapIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M4 9.5h16l-5-5M20 14.5H4l5 5" />   {/* ⇌ 반쪽 화살표 둘: 위는 오른쪽(날개 위), 아래는 왼쪽(날개 아래) */}
@@ -44,6 +103,11 @@ export function TranslatePane(props) {
     fit(); addEventListener("resize", fit); document.fonts?.ready.then(fit);
     return () => removeEventListener("resize", fit);
   }, []);
+  // 소리로 읽기 (브라우저 내장 한국어 음성). 읽은 만큼 입력창 글이 왼쪽부터 물 흐르듯 주황으로
+  const mirror = useRef(null);
+  const [speaking, setSpeaking] = useState(false);
+  const tts = useRef(null);
+  if (!tts.current) tts.current = makeTTS({ input: () => qRef.current, mirror: () => mirror.current, form: () => form.current, onState: setSpeaking });
   const stopVoice = () => { if (voice.current?.isListening()) voice.current.endListening(); };
   if (data && items.current.data !== data) { items.current = buildItems(data); items.current.data = data; }
   const open = turns % 2 === 1;
@@ -67,12 +131,17 @@ export function TranslatePane(props) {
     };
   }
   async function send() {
-    if (from !== "ko") return;                             // 수어 → 한글은 아직 (카메라)
     const my = ++seq.current;
     const text = qRef.current.value.trim();
     if (!text) { qRef.current.focus(); return; }
     qRef.current.blur();                                   // 보낸 뒤에는 입력창 커서를 끔 (휴대폰은 키보드도 내려감)
     stopVoice();
+    if (from === "ksl") {                                  // 수어 → 한글 (글로 입력한 경우): 커튼에 스피커 하나. 누르면 소리로 읽어 줌
+      tts.current.stop();
+      if (!open) setTurns((t) => t + 1);
+      rollTo(true);
+      return;
+    }
     if (!open) setTurns((t) => t + 1);                     // 커튼 열림 (열려 있으면 새 글로 바꿔 다시 재생)
     let d;
     setBusy(true);
@@ -94,6 +163,8 @@ export function TranslatePane(props) {
   };
 
   const swap = () => {
+    tts.current.stop();
+    qRef.current.value = "";                               // 언어를 바꾸면 입력창도 비움
     before.current = Object.fromEntries(Object.entries(label.current).map(([k, el]) => [k, el?.getBoundingClientRect().left]));
     stopVoice();
     if (open) { seq.current++; stop(); rollTo(false); setTurns((t) => t + 1); }   // 열려 있으면 커튼을 올리고 화살표도 ↓ 로
@@ -123,6 +194,7 @@ export function TranslatePane(props) {
       </div>
       <div className="tbox">   {/* 입력창 + 커튼(아바타·단어)을 한 상자에: 커튼이 내려가면 상자가 아래로 늘어남 */}
       <form className="tquery" ref={form} onSubmit={(e) => { e.preventDefault(); send(); }}>
+        <div className="tmirror" ref={mirror} aria-hidden="true" />   {/* 소리로 읽는 동안 입력창 글 위에 겹쳐 그려 읽은 만큼 주황으로 */}
         <Input ref={qRef} className="bg-background pl-8 pr-[88px]" placeholder="번역할 내용을 입력하세요" aria-label="번역할 내용"
                autoComplete="off" spellCheck="false" autoCorrect="off" autoCapitalize="off" onInput={prefetch} />
         <div className="ttools">
@@ -139,9 +211,17 @@ export function TranslatePane(props) {
       {/* 커튼: 입력창 아래, 같은 상자 안. 처음엔 접혀 있음 (높이 0) */}
       <div className="tcurtain" ref={curtain} hidden>
         <div className="tshow">
-          <div className="stage tstage"><canvas className="tav" aria-label="수어 아바타 (번역)" /></div>
-          <Glosses items={its} olRef={olRef} id={null} />
-          <Button className="treplay" onClick={() => { if (data) { loadPlayback(data, items.current); play(); } }}>다시 보기</Button>
+          {/* 한글 → 수어: 아바타·수어 단어·다시 보기 (아바타 그림판은 늘 남겨 둠: 숨기기만) */}
+          <div className="tsign" hidden={from !== "ko"}>
+            <div className="stage tstage"><canvas className="tav" aria-label="수어 아바타 (번역)" /></div>
+            <Glosses items={its} olRef={olRef} id={null} />
+            <Button className="treplay" onClick={() => { if (data) { loadPlayback(data, items.current); play(); } }}>다시 보기</Button>
+          </div>
+          {/* 수어 → 한글: 큰 스피커. 누르면 입력창 글을 소리로 (말하는 동안 주황, 말하는 중에 누르면 처음부터) */}
+          <div className="tspeak" hidden={from !== "ksl"}>
+            <Button variant="secondary" className={`tspeaker${speaking ? " on" : ""}`} aria-label={speaking ? "처음부터 다시 듣기" : "소리로 듣기"}
+                    onClick={() => tts.current.speak(qRef.current.value.trim())}><SpeakerIcon /></Button>
+          </div>
         </div>
       </div>
       </div>
