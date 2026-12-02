@@ -137,7 +137,9 @@ export default function App() {
   useLayoutEffect(() => {
     document.body.dataset.mode = mode;
     // 화면을 잠깐 내려 두는 것처럼: 채팅 쪽 상태(카메라·SOS 팝업, 답변, 재생 등)는 건드리지 않고 그대로 두었다가 돌아오면 그대로 보임
-    if (mode === "chat") dispatchEvent(new Event("resize"));   // 숨겨 둔 동안 못 잰 폭(단어 블록 줄 맞추기·안내 문구 크기)을 다시
+    // 다시 보일 때: 숨겨 둔 동안 못 잰 폭(단어 블록 줄 맞추기·안내 문구 크기)만 바로 다시 잼.
+    //  팝업 자리는 여기서 재지 않음 (아직 12px 내려간 상태라 그 자리에 붙었다가 끝에 튐) → 다 올라온 뒤 finish 에서
+    if (mode === "chat") { fitPlaceholder(qRef.current); balanceRows(olRef.current); }
   }, [mode]);
 
   async function run() {
