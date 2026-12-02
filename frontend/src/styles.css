@@ -99,8 +99,12 @@
   /* 첫 화면: 입력창이 화면 가운데에 오도록 (맨 위 모드 전환 높이 + 간격만큼 위아래로 같이 빼서, 전환이 생겨도 제목·입력창 자리 그대로) */
   body.landing .hero { min-height: calc(100svh - 68px - 2 * (var(--mode-h) + var(--block-gap))); }
   .mode-switch { justify-self: center; margin-top: 1.5px; }   /* 모양은 components/ui/mode-switch.jsx. 위로 1.5px 나온 블럭이 잘리지 않게 */
-  /* 번역 모드: 아직 내용이 없어 맨 위 전환만 보이는 빈 화면 */
-  body[data-mode="translate"] .app > :not(.mode-switch) { display: none !important; }
+  /* 모드 화면 전환 (App.jsx): 이전 모드 요소는 닫힘(흐려지며 살짝 내려감), 다음 모드 요소는 열림. 0.3초, 모드 전환 블럭과 같은 곡선.
+     번역 모드는 아직 내용이 없어 맨 위 전환만 보이는 빈 화면 */
+  body.mode-anim .app > [data-pane] { transition: opacity .3s cubic-bezier(.3,.7,.2,1), transform .3s cubic-bezier(.3,.7,.2,1); }
+  .app > [data-pane][data-state="off"] { opacity: 0 !important; transform: translateY(12px) scale(.98) !important; pointer-events: none; }
+  .app > [data-pane][data-state="gone"] { display: none !important; }
+  .results[data-risen] { animation: none !important; }   /* 답변이 한 번 올라온 뒤에는 올라오는 애니메이션을 뗌 (모드 전환으로 다시 보일 때 또 올라오지 않고 위 전환만) */
   .hero h1 { margin: 0; font-size: clamp(2.4rem, 8vw, 3.2rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
   body.result .hero h1 { display: none; }
   .notice { display: none; margin: 0; font-size: .88rem; line-height: 1; color: var(--muted-foreground); }
