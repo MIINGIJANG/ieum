@@ -3,7 +3,7 @@
 //  (커튼) 한글 → 수어에서 ↓ 를 누르면 입력창이 아래로 스르륵 내려가며 그 자리에 아바타·수어 단어·다시 보기가 보임.
 //         카메라 팝업에서 단어 칸이 늘어날 때와 같은 움직임(0.5초, sign/app.js 의 ROLL). 다 내려온 순간 아바타 재생
 //  2줄: 입력창 + 오른쪽 아이콘 [↓ 보내기][마이크 또는 카메라] — 한글 → 수어는 마이크, 수어 → 한글은 카메라 (채팅 입력창과 같은 배치)
-//  ↓ 는 누를 때마다 시계 방향으로 180도 돎 (버튼 상자는 그대로). 열린 상태(↑)에서 누르면 커튼이 다시 올라감
+//  ⇌ 는 누를 때마다 시계 방향으로 180도 돎 (버튼 상자는 그대로). 커튼이 열린 상태에서 ↓ 를 다시 누르면 커튼이 올라감
 //  아바타는 하나뿐이라 번역 모드에서는 채팅 화면의 아바타(#stage)를 이 상자의 자리(.tslot)로 옮겨 씀 (App.jsx)
 import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -27,7 +27,8 @@ const SwapIcon = () => (
 
 export function TranslatePane(props) {
   const [from, setFrom] = useState("ko");                 // 왼쪽(입력) 언어: ko 한글 → ksl 수어, 또는 반대
-  const [turns, setTurns] = useState(0);                  // ↓ 가 시계 방향으로 돈 횟수 (홀수면 ↑, 열린 상태)
+  const [turns, setTurns] = useState(0);                  // ↓ 를 누른 횟수 (홀수면 커튼이 열린 상태)
+  const [spins, setSpins] = useState(0);                  // ⇌ 가 시계 방향으로 180도씩 돈 횟수
   const [data, setData] = useState(null);                 // 번역 결과 (/translate)
   const order = from === "ko" ? ["ko", "ksl"] : ["ksl", "ko"];
   const label = useRef({}), before = useRef(null);
@@ -88,6 +89,7 @@ export function TranslatePane(props) {
     before.current = Object.fromEntries(Object.entries(label.current).map(([k, el]) => [k, el?.getBoundingClientRect().left]));
     if (open) { seq.current++; stop(); rollTo(false); setTurns((t) => t + 1); }   // 열려 있으면 커튼을 올리고 화살표도 ↓ 로
     setFrom((f) => (f === "ko" ? "ksl" : "ko"));
+    setSpins((n) => n + 1);                                // ⇌ 는 누를 때마다 시계 방향으로 180도 (버튼 상자는 그대로)
   };
   // 언어 자리 바꾸기: 바뀐 자리에서 예전 자리만큼 되돌려 놓고 0.3초 동안 새 자리로 (FLIP)
   useLayoutEffect(() => {
@@ -107,7 +109,7 @@ export function TranslatePane(props) {
       <div className="langs">
         {Lang(order[0])}
         <Button variant="secondary" size="pill" className="swap" aria-label={`${LANG[order[0]]}와 ${LANG[order[1]]} 바꾸기`} onClick={swap}
-                style={{ rotate: from === "ko" ? "0deg" : "180deg" }}><SwapIcon /></Button>
+                ><span className="tspin" style={{ rotate: `${spins * 180}deg` }}><SwapIcon /></span></Button>
         {Lang(order[1])}
       </div>
       {/* 커튼: 처음엔 접혀 있음. 안쪽 위 12px 은 위 줄과의 틈 (접혀 있을 때는 높이 0 이라 자리가 전혀 없음) */}
@@ -123,7 +125,7 @@ export function TranslatePane(props) {
                onInput={prefetch} />
         <div className="ttools">
           <Button variant="ghost" size="icon" className="tgo" aria-label={open ? "접기" : "번역하기"} onClick={send}>
-            <span className="tarrow" style={{ rotate: `${turns * 180}deg` }}><ArrowIcon /></span>
+            <ArrowIcon />
           </Button>
           <Button key={from} variant="ghost" size="icon" className="tswapin"
                   aria-label={from === "ko" ? "음성으로 입력" : "카메라로 수어 입력"}>{from === "ko" ? <MicIcon /> : <CameraIcon />}</Button>
