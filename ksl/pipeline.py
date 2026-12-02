@@ -509,7 +509,7 @@ class SafetySignPipeline:
 
     _Q = re.compile(r"(\?|까|나요|니까|어떻게|언제|어디|무엇|뭐|뭘|왜|누가|알려|궁금|어떤|되나|하나|해요\??$|돼요\??$)")
 
-    NO_ANSWER = "개인보호구의 사용 및 관리에 관한 기술지원규정에서 관련 내용을 찾지 못했습니다."
+    NO_ANSWER = "관련 내용을 찾지 못했습니다."
 
     def _abstain(self, text, score):
         """근거가 약하면 답하지 않음: 답변·수어·출처 모두 비움."""
@@ -643,6 +643,14 @@ class SafetySignPipeline:
         (단어 BM25 가 1위를 바꿔도, 상위 안에 질문과 글자가 많이 겹치는 문단이 있으면 근거 있음)"""
         return max((h["score"] for h in hits), default=0.0)
 
+    # 병원 문서(외래·입원 안내, 환자안전 수칙)는 짧은 안내문이라 '결과·확인' 같은 흔한 말만 겹쳐도 점수가 올라감
+    #  → 가장 잘 맞은 문단이 병원 문서면 더 높은 기준 (문서 밖 질문에 답하지 않게). 산업안전 문서는 그대로
+    STRICT_DOCS = {"NMC-outpatient": 0.14, "SNUH-inpatient": 0.14, "KOPS-outpatient": 0.14, "KOPS-inpatient": 0.14}
+
+    def _need(self, hits):
+        best = max(hits, key=lambda h: h["score"], default=None)
+        return max(self.min_score, self.STRICT_DOCS.get(best["doc"], 0)) if best else self.min_score
+
     def ask(self, question, beam=4):
         hits = self.rag.search(question, self.k)
         demo, score = self.best_demo(question)
@@ -668,7 +676,7 @@ class SafetySignPipeline:
                 if self._evidence(hits2) >= self.min_score:
                     hits, top = hits2, self._evidence(hits2)
             rescue = False
-            if top < self.min_score:                       # 근거 약함 → 답하지 않음
+            if top < self._need(hits):                     # 근거 약함 → 답하지 않음
                 # 단, 산업안전 핵심어가 있는 질문이고 Claude 를 쓸 수 있으면 Claude 에게 맡김: 말이 달라 점수만 낮은 질문
                 #  ('보호구 수리는 누가 해요?' ↔ 문서 '전문가에 의해서만')을 살림. Claude 가 근거를 못 찾으면 그대로 답하지 않음
                 from . import guard
