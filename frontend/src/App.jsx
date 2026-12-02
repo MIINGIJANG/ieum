@@ -105,7 +105,7 @@ export default function App() {
 
   // SOS 팝업이 떠 있는 동안은 질문 보내기·마이크를 막음 (SOS 는 SOS 버튼으로만 닫힘)
   const sosOpen = () => !!window.__sos?.isOpen?.();
-  // 모드 화면 전환: 이전 모드의 요소(data-pane)는 0.3초 동안 닫히고(흐려지며 살짝 내려감) 다음 모드의 요소는 0.3초 동안 열림.
+  // 모드 화면 전환: 이전 모드의 화면(data-pane, 안의 팝업까지 전부)은 0.3초 동안 흐려지며 함께 내려가고, 다음 모드의 화면은 그대로 올라옴.
   //  곡선은 모드 전환 블럭과 같음. 도중에 다시 바꾸면 지금 상태에서 그대로 반대로 (CSS 전환이라 이어서 되돌아감)
   //  다 닫힌 요소는 자리도 비움(display: none) → 다시 열 때는 자리를 먼저 돌려놓고 열림
   const paneTimer = useRef(0);
@@ -113,26 +113,31 @@ export default function App() {
     const panes = [...document.querySelectorAll(".app > [data-pane]")];
     document.body.classList.add("mode-anim");
     clearTimeout(paneTimer.current);
+    // 끝맺음: 실제로 다 닫히거나 열린 순간(투명도 전환 끝)에. 화면 갱신이 늦어져도(카메라 인식 중 등) 도중에 끊기지 않게.
+    //  전환 끝 신호가 안 오는 경우(이미 그 상태였음 등)를 위해 넉넉한 시간 뒤에도 한 번
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      for (const el of panes) { el.removeEventListener("transitionend", onEnd); if (el.dataset.pane !== mode) el.dataset.state = "gone"; }
+      document.body.classList.remove("mode-anim");
+      if (mode === "chat") dispatchEvent(new Event("resize"));   // 다 올라온 뒤 팝업 자리 등을 다시 맞춤 (올라오는 도중에 재면 12px 아래에 남음)
+    };
+    const onEnd = (e) => { if (e.target === e.currentTarget && e.propertyName === "opacity") finish(); };
     for (const el of panes) {
+      el.addEventListener("transitionend", onEnd);
       if (el.dataset.pane === mode) {
         if (el.dataset.state === "gone") { el.dataset.state = "off"; el.getBoundingClientRect(); }   // 자리 돌려놓기 → 다음 줄에서 열림
         delete el.dataset.state;
       } else if (el.dataset.state !== "gone") el.dataset.state = "off";
     }
-    paneTimer.current = setTimeout(() => {
-      for (const el of panes) if (el.dataset.pane !== mode) el.dataset.state = "gone";
-      document.body.classList.remove("mode-anim");
-    }, 320);
+    paneTimer.current = setTimeout(finish, 1000);
+    return () => { done = true; clearTimeout(paneTimer.current); panes.forEach((el) => el.removeEventListener("transitionend", onEnd)); };
   }, [mode]);
   useLayoutEffect(() => {
     document.body.dataset.mode = mode;
-    if (mode === "translate") {
-      // 번역 모드(아직 빈 화면)로 가면 채팅 쪽에서 켜 둔 것들을 끔: 마이크 듣기, 카메라 팝업, SOS 팝업, 수어 재생
-      if (voice.current?.isListening()) voice.current.endListening();
-      if (window.__sign?.isOpen?.()) window.__sign.closePanel();
-      if (sosOpen()) $("sosBtn").click();                       // SOS 는 버튼으로 닫힘 (sos.js)
-      stop();
-    } else dispatchEvent(new Event("resize"));                   // 숨겨 둔 동안 못 잰 폭(단어 블록 줄 맞추기·안내 문구 크기)을 다시
+    // 화면을 잠깐 내려 두는 것처럼: 채팅 쪽 상태(카메라·SOS 팝업, 답변, 재생 등)는 건드리지 않고 그대로 두었다가 돌아오면 그대로 보임
+    if (mode === "chat") dispatchEvent(new Event("resize"));   // 숨겨 둔 동안 못 잰 폭(단어 블록 줄 맞추기·안내 문구 크기)을 다시
   }, [mode]);
 
   async function run() {
