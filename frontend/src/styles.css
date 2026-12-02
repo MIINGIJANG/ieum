@@ -176,7 +176,7 @@
   .tquery.speaking input { color: transparent; }
   .translate .tsign { display: grid; justify-items: center; gap: 12px; width: 100%; }
   .translate .tcam { width: 100%; }
-  .translate .tspeak { display: grid; place-items: center; padding: 8px 0 4px; }
+  .translate .tspeak { display: grid; place-items: center; padding: 16px 0 0; }   /* 스피커 위·아래 여백 같게 (위 4+16 = 아래 커튼 여백 20) */
   .translate .tspeaker { width: 96px; height: 96px; padding: 0; border-radius: 999px; color: var(--foreground); }
   .translate .tspeaker svg { width: 48px; height: 48px; }
   .translate .tspeaker.on { color: var(--listening); }   /* 말하는 동안 스피커도 주황 */
