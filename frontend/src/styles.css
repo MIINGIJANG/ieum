@@ -120,14 +120,20 @@
 
   /* ---------- 번역 모드 화면 (Translate.jsx) ----------
      큰 상자(상자색) 안에 두 줄(배경색): 언어 ⇄ 언어 / 입력창 + 마이크·카메라. 폭은 채팅 입력창 줄과 같음 */
-  .translate { z-index: 2; align-self: start; justify-self: center; width: min(100%, 640px); display: grid; gap: 12px; padding: 12px;
+  .translate { z-index: 2; align-self: start; justify-self: center; width: min(100%, 640px); display: grid; gap: 0; padding: 12px;
                border-radius: 40px; background: var(--secondary); }   /* 모서리: 안쪽 입력창(높이 56 → 28)과 같은 중심의 곡선 = 28 + 안쪽 여백 12 */
   .translate .langs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 4px;
                       border-radius: 999px; background: var(--background); min-height: 56px; }
   .translate .lang { text-align: center; font-weight: 500; font-size: 1rem; white-space: nowrap; }
   .translate .swap { width: 64px; height: 40px; padding: 0; transition: background-color .15s, rotate .3s cubic-bezier(.3,.7,.2,1); }
   .translate .swap svg { width: 22px; height: 22px; }
-  .translate .tquery { position: relative; }
+  .translate .tquery { position: relative; margin-top: 12px; }   /* 줄 사이 12px 은 margin 으로 (커튼이 접혀 있을 때 자리가 전혀 없게) */
+  /* 커튼: 언어 줄과 입력창 사이. 안쪽 위 12px 틈 + 배경색 칸(모서리 직각: 세 줄이 알약 하나를 가른 모양) 안에 아바타·단어·다시 보기 */
+  .translate .tshow { margin-top: 12px; background: var(--background); padding: 16px 12px 20px; display: grid; justify-items: center; gap: 12px; }
+  .translate .tslot { width: min(100%, 460px); aspect-ratio: 1.45; }   /* 아바타 자리: 채팅과 같은 크기 (#stage 를 옮겨 옴) */
+  .translate .tslot > .stage { width: 100%; }
+  .translate .tarrow { display: grid; place-items: center; transition: rotate .3s cubic-bezier(.3,.7,.2,1); }   /* ↓ 가 시계 방향으로 180도씩 */
+  body.landing[data-mode="translate"] { overflow: auto; }   /* 첫 화면 스크롤 잠금은 채팅 첫 화면에만 (커튼이 열리면 내려 볼 수 있게) */
   /* 두 줄은 알약 하나를 가로로 가른 모양: 서로 마주 보는 모서리(위 줄 아래쪽, 아래 줄 위쪽)는 직각 */
   .translate .langs { border-radius: 28px 28px 0 0; }
   .translate .tquery input { border-radius: 0 0 28px 28px; }

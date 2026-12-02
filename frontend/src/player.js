@@ -62,6 +62,11 @@ export function play(m = state.motion, only = null) {
   };
   raf = requestAnimationFrame(loop);
 }
+// 재생할 답 바꾸기 (채팅 답 · 번역 결과가 번갈아 씀). 대체 표현의 이어지는 단어는 앞 블록과 같은 칸을 강조
+export function loadPlayback(data, items) {
+  items.forEach((it) => { if (it.cont) it.li = items[it.owner].li; });
+  state.data = data; state.motion = data ? data.motion : null; state.items = items;
+}
 // 답하지 않을 때: 재생을 멈추고 아바타를 쉬는 자세로
 export function stop() {
   cancelAnimationFrame(raf);

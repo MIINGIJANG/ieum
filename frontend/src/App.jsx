@@ -7,7 +7,7 @@ import { flushSync } from "react-dom";
 import { answers, fetchExamples, fetchWords, preloadPages, prefetchAnswer, query, warmServer } from "./api.js";
 import { bootSteps, loadExternal, offlinePrecache, signals } from "./boot.js";
 import { SHOW, currentShown, markAsked, setPool, visibleExamples } from "./examples.js";
-import { state as player, play, stop } from "./player.js";
+import { state as player, loadPlayback, play, stop } from "./player.js";
 import { Answer, Controls, Glosses, Sources, buildItems } from "./Results.jsx";
 import { SR, fitPlaceholder, makeVoice, touch } from "./voice.js";
 import { Button } from "@/components/ui/button";
@@ -16,28 +16,12 @@ import { Progress } from "@/components/ui/progress";
 import { ModeSwitch } from "@/components/ui/mode-switch";
 import { ArrowIcon, CameraIcon, MicIcon } from "./icons.jsx";
 import { TranslatePane } from "./Translate.jsx";
+import { balanceRows } from "./layout.js";
 
 const $ = (id) => document.getElementById(id);
 let answersDone;                                // 예시 질문 답 미리 받기가 끝나면 null (그 뒤로 새로 보이는 예시는 그때그때 받음)
 const answersReady = new Promise((r) => { answersDone = r; });
 
-// 단어 박스가 두 줄 이상이면 줄마다 개수가 비슷하도록: 줄 수가 늘지 않는 가장 좁은 폭을 찾아 그 폭으로 맞춤
-function balanceRows(box) {
-  if (!box) return;
-  // 1) 글자 크기는 항상 그대로 (PC·휴대폰 모두). 단어가 많으면 줄이 늘어남
-  box.style.maxWidth = ""; box.style.fontSize = "";
-  const lines = () => new Set([...box.children].map((c) => c.offsetTop)).size;
-  // 2) 여러 줄이면 줄마다 개수가 비슷하도록: 줄 수가 늘지 않는 가장 좁은 폭 + 여유
-  const n = lines();
-  if (n <= 1) return;
-  let lo = 0, hi = box.getBoundingClientRect().width;
-  while (hi - lo > 2) {
-    const mid = (lo + hi) / 2;
-    box.style.maxWidth = mid + "px";
-    if (lines() > n) lo = mid; else hi = mid;
-  }
-  box.style.maxWidth = Math.ceil(hi) + 6 + "px";
-}
 
 // 로딩 화면 제목을 첫 화면 제목과 같은 높이에
 function placeBoot() {
@@ -128,7 +112,18 @@ export default function App() {
   }, [mode]);
   useLayoutEffect(() => {
     document.body.dataset.mode = mode;
-    // 화면을 잠깐 내려 두는 것처럼: 채팅 쪽 상태(카메라·SOS 팝업, 답변, 재생 등)는 건드리지 않고 그대로 두었다가 돌아오면 그대로 보임
+    // 화면을 잠깐 내려 두는 것처럼: 채팅 쪽 상태(카메라·SOS 팝업, 답변 등)는 건드리지 않고 그대로 두었다가 돌아오면 그대로 보임
+    // 아바타는 하나뿐: 번역 모드에서는 채팅 화면의 아바타(#stage)를 번역 상자의 자리(.tslot)로 옮기고, 돌아오면 제자리로.
+    //  채팅 쪽 빈자리에는 같은 크기의 자리 표시를 둠 (닫히는 동안 아래 내용이 당겨 올라오지 않게). 재생은 멈추고 그 모드의 답으로 바꿈
+    stop();
+    const st = $("stage"), slot = document.querySelector(".translate .tslot");
+    if (st && slot) {
+      if (mode === "translate" && st.parentElement !== slot) {
+        const ph = document.createElement("div"); ph.id = "stagePh"; ph.className = "stage"; st.before(ph);
+        slot.append(st);
+      } else if (mode === "chat" && $("stagePh")) $("stagePh").replaceWith(st);
+    }
+    if (mode === "chat") { if (data && data.mode !== "none") loadPlayback(data, items.current); else loadPlayback(null, []); }
     // 다시 보일 때: 숨겨 둔 동안 못 잰 폭(단어 블록 줄 맞추기·안내 문구 크기)만 바로 다시 잼.
     //  팝업 자리는 여기서 재지 않음 (아직 12px 내려간 상태라 그 자리에 붙었다가 끝에 튐) → 다 올라온 뒤 finish 에서
     if (mode === "chat") { fitPlaceholder(qRef.current); balanceRows(olRef.current); }

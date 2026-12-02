@@ -203,3 +203,11 @@ def test_missing_log_drops_old_style_examples(pipe, tmp_path):
     gone = m.prune_examples(pipe.sign_sentence_ok)
     assert set(gone) == {"부딪히다", "516조"}
     assert m.data["투명성"]["examples"] == ["화학 세정제는 투명성에 영향을 줄 수 있으므로 제조자와 상의해야 합니다."]
+
+
+def test_translate(client):
+    """번역 모드: 아무 문장이나 수어 단어·동작으로 (문서 검색 없이). 안전 문서 밖 문장도 답이 아니라 번역이라 그대로 나옴"""
+    r = client.post("/translate", json={"text": "안전모를 착용하세요. 내일 병원에 가요."}).json()
+    assert r["mode"] == "translate" and len(r["sentences"]) == 2
+    assert all(s["gloss"] for s in r["sentences"]) and r["motion"] and r["motion"]["frames"]
+    assert client.post("/translate", json={"text": "   "}).json()["sentences"] == []
