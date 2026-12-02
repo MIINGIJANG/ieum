@@ -167,6 +167,18 @@
   .tquery .twave { display: none; width: 48px; height: 40px; margin-right: 10px; color: var(--foreground); }
   .tquery.listening .twave { display: block; }
   .tquery.listening input { padding-right: 146px; }
+  /* 소리로 읽기 (수어 → 한글): 읽는 동안 입력창 글 대신 같은 자리에 겹친 글을 보여 주고, 읽은 만큼(--p) 듣는 중 주황으로 */
+  .tquery .tmirror { position: absolute; left: 32px; right: 88px; top: 0; bottom: 0; display: none; align-items: center; z-index: 1;
+                     pointer-events: none; white-space: pre; overflow: hidden; font-size: 1rem; color: transparent;
+                     background: linear-gradient(90deg, var(--listening) var(--p, 0px), var(--foreground) var(--p, 0px));
+                     -webkit-background-clip: text; background-clip: text; }
+  .tquery.speaking .tmirror { display: flex; }
+  .tquery.speaking input { color: transparent; }
+  .translate .tsign { display: grid; justify-items: center; gap: 12px; width: 100%; }
+  .translate .tspeak { display: grid; place-items: center; padding: 8px 0 4px; }
+  .translate .tspeaker { width: 96px; height: 96px; padding: 0; border-radius: 999px; color: var(--foreground); }
+  .translate .tspeaker svg { width: 48px; height: 48px; }
+  .translate .tspeaker.on { color: var(--listening); }   /* 말하는 동안 스피커도 주황 */
   /* 예시 질문 2개: 휴대폰은 한 줄에 1개씩 2줄, PC 는 한 줄에 2개. 버튼 폭은 질문 길이에 맞춤 */
   .examples { display: flex; flex-direction: column; align-items: center; gap: 8.3px; width: 100%; }   /* 예시 질문 사이도 입력창~SOS 간격(8.3px) */
   .hero > .examples { margin-top: calc(8.3px - var(--block-gap)); }   /* 입력창~예시 질문 = 입력창~SOS 간격(8.3px). 예시 질문~카메라·SOS 팝업도 같은 간격 (app.js 가 이 간격을 그대로 씀) */
