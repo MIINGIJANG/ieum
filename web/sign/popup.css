@@ -147,5 +147,7 @@
                   width: auto !important; padding: 4px 0 0 !important; box-shadow: none !important; border-radius: 0 !important; }
 #panel.embedded > .sheet-grab, #panel.embedded #suggest { display: none !important; }
 /* 모양은 카메라 팝업 그대로 (팝업 바탕 --hover, 안쪽 여백 12, 모서리 14 · 칸 바탕 --bg · 단어 블럭 --box) */
-#panel.embedded, body:has(#qrow) #panel.embedded { background: var(--hover) !important; padding: 12px !important; border-radius: 14px !important; }
+#panel.embedded, body:has(#qrow) #panel.embedded { background: var(--box) !important; padding: 12px !important; border-radius: 14px !important; }
+#panel.embedded #words .w, #panel.embedded #suggest .q { background: var(--bg); }   /* 번역 화면 안: 상자가 블럭색(연회색)이라 블럭은 흰 바탕 (번역 입력창처럼) */
+#panel.embedded #words .w:hover, #panel.embedded #suggest .q:hover { background: var(--hover); }
 
