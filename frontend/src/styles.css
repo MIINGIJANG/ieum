@@ -236,7 +236,7 @@
 
   /* 첫 로딩 화면: 아바타·출처 이미지·번역 모델을 모두 준비한 뒤 사라짐 (사용 중에는 기다림 없음) */
   /* 팀원 이름: 페이지 맨 아래 가운데 (페이지가 화면보다 짧으면 화면 맨 아래). 페이지 아래 여백에 놓임 */
-  .team { position: absolute; left: 0; right: 0; bottom: calc(12px + env(safe-area-inset-bottom)); text-align: center; pointer-events: none;
+  .team { position: absolute; left: 0; right: 0; top: calc(100svh - 28px - env(safe-area-inset-bottom));   /* 실제 자리는 App.jsx 가 매 프레임 */ text-align: center; pointer-events: none;
           font-size: .8125rem; line-height: 16px; color: var(--active); white-space: pre; }   /* 지금 표현 중인 수어 블록 색 */
   /* 이름은 html 기준: 팝업이 페이지를 늘릴 때(sos.js 는 html, sign/app.js 는 body 의 min-height) 둘 다 따라감 */
   html { position: relative; min-height: 100svh; }
