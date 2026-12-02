@@ -175,17 +175,23 @@ export function TranslatePane(props) {
   async function openCam() {
     if (from !== "ksl" || !window.__sign?.embed) return;
     tts.current.stop(); stopVoice();
+    if (open && view === "cam") { setTurns((t) => t + 1); rollTo(false, () => window.__sign.unembed()); return; }   // 켜져 있으면 끔
     const pre = await window.__sign.embedAsk();           // 누르는 순간 권한부터 (거절·카메라 없음이면 열지 않음)
     if (!pre) return;
     const stream = pre === "granted" ? null : pre;
     const go = () => {
       flushSync(() => setView("cam"));
       const box = curtain.current.parentElement;            // 입력창 + 커튼 상자: 그 폭 - 좌우 여백(24)이 카메라 칸 폭
-      window.__sign.embed(camHost.current, onPick, box.clientWidth - 24);
+      window.__sign.embed(camHost.current, onPick, box.clientWidth - 48);   // 팝업 모양 안쪽 여백(12)까지 빼서
       if (!open) setTurns((t) => t + 1);
       rollTo(true, () => window.__sign.embedStart(stream));
     };
-    if (open && view !== "cam") rollTo(false, go); else if (!open) go();
+    if (open && view === "cam") {                          // 켜져 있으면 다시 누르면 끔: 커튼이 다 올라간 뒤 카메라를 원래 자리로
+      setTurns((t) => t + 1);
+      rollTo(false, () => window.__sign.unembed());
+      return;
+    }
+    if (open) rollTo(false, go); else go();
   }
   async function onPick(words) {
     const my = ++composeSeq.current;
