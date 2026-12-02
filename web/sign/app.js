@@ -6,6 +6,8 @@ import { DEFAULTS, FrameCleaner, Handedness, Recognizer, Segmenter, WindowCommit
 import { createEngine } from "./engines.js";
 
 const $ = (id) => document.getElementById(id);
+// 번역 화면 안에 넣었을 때 (embed): 단어를 고르면 알릴 곳, 원래 자리 — 파일을 불러올 때 단어 칸을 그리며 바로 쓰므로 맨 위에 둠
+let embedPick = null, embedHome = null;
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const API = new URL("../", import.meta.url).href;   // 어느 페이지에서 불러도 같은 곳 (이 파일 기준)
 const BASE = new URL("./", import.meta.url).href;
@@ -679,8 +681,7 @@ sheetDrag($("panel"), pop, popRender, () => popTo(true), closePanel);   // 휴�
 // ---------- 번역 화면(수어 → 한글) 안에 넣기 ----------
 //  카메라 팝업(#panel: 안내 문구·카메라 칸·단어 칸)을 그대로 번역 상자 안(host)으로 옮겨 씀 (모양·인식·단어 칸 움직임 모두 같음).
 //  다른 점: 단어를 고르면 질문 칸 대신 onPick(고른 낱말들) 으로 알림. 팝업처럼 떠오르지 않고 번역 상자의 커튼이 내려감
-let embedPick = null, embedHome = null;
-function embed(host, onPick) {
+function embed(host, onPick, width = 0) {   // width: 넣을 곳의 안쪽 폭 (커튼이 접혀 있으면 host 폭을 못 재므로 밖에서 알려 줌)
   const p = $("panel");
   if (panelOpen && !embedPick) closePanel();             // 채팅 쪽 카메라 팝업이 떠 있으면 닫음
   embedHome ??= { parent: p.parentNode, next: p.nextSibling };
@@ -689,7 +690,7 @@ function embed(host, onPick) {
   p.classList.add("embedded"); host.append(p); p.hidden = false;
   embedPick = onPick;
   resetWords(); presizeCam();
-  fitCam({ width: host.clientWidth + 24 }, p, true);     // 카메라 칸 폭 = 번역 상자 안쪽 폭 (높이는 비율로 미리 → 커튼을 그만큼 내림)
+  fitCam({ width: (width || host.clientWidth) + 24 }, p, true);     // 카메라 칸 폭 = 번역 상자 안쪽 폭 (높이는 비율로 미리 → 커튼을 그만큼 내림)
   measureNotice();
 }
 // 누르는 순간 카메라 권한부터 (채팅 카메라 버튼과 같음): 이미 허용했으면 "granted", 아니면 그 자리에서 물어 받은 카메라, 안 되면 null

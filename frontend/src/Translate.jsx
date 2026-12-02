@@ -180,7 +180,8 @@ export function TranslatePane(props) {
     const stream = pre === "granted" ? null : pre;
     const go = () => {
       flushSync(() => setView("cam"));
-      window.__sign.embed(camHost.current, onPick);
+      const box = curtain.current.parentElement;            // 입력창 + 커튼 상자: 그 폭 - 좌우 여백(24)이 카메라 칸 폭
+      window.__sign.embed(camHost.current, onPick, box.clientWidth - 24);
       if (!open) setTurns((t) => t + 1);
       rollTo(true, () => window.__sign.embedStart(stream));
     };
