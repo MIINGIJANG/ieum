@@ -128,6 +128,9 @@
   .translate .swap { width: 64px; height: 40px; padding: 0; transition: background-color .15s, rotate .3s cubic-bezier(.3,.7,.2,1); }
   .translate .swap svg { width: 22px; height: 22px; }
   .translate .tquery { position: relative; }
+  /* 두 줄은 알약 하나를 가로로 가른 모양: 서로 마주 보는 모서리(위 줄 아래쪽, 아래 줄 위쪽)는 직각 */
+  .translate .langs { border-radius: 28px 28px 0 0; }
+  .translate .tquery input { border-radius: 0 0 28px 28px; }
   .translate .ttools { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; }   /* 채팅 입력창 아이콘과 같은 배치 */
   .translate .tswapin { animation: tfade .3s cubic-bezier(.3,.7,.2,1); }   /* 마이크 ↔ 카메라 바뀔 때 */
   @keyframes tfade { from { opacity: 0; } to { opacity: 1; } }
