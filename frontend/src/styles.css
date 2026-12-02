@@ -238,7 +238,9 @@
   /* 팀원 이름: 페이지 맨 아래 가운데 (페이지가 화면보다 짧으면 화면 맨 아래). 페이지 아래 여백에 놓임 */
   .team { position: absolute; left: 0; right: 0; bottom: calc(12px + env(safe-area-inset-bottom)); text-align: center; pointer-events: none;
           font-size: .8125rem; line-height: 16px; color: var(--active); white-space: pre; }   /* 지금 표현 중인 수어 블록 색 */
-  body { position: relative; box-sizing: border-box; min-height: 100svh; padding-bottom: calc(12px + 16px + 12px + env(safe-area-inset-bottom)); }   /* 내용 ~ 이름 12 · 이름 16 · 이름 ~ 바닥 12 */
+  /* 이름은 html 기준: 팝업이 페이지를 늘릴 때(sos.js 는 html, sign/app.js 는 body 의 min-height) 둘 다 따라감 */
+  html { position: relative; min-height: 100svh; }
+  body { padding-bottom: calc(12px + 16px + 12px + env(safe-area-inset-bottom)); }   /* 내용 ~ 이름 12 · 이름 16 · 이름 ~ 바닥 12 */
   .boot { position: fixed; inset: 0; z-index: 1000; background: var(--background); }
   /* 제목 '이음'은 첫 화면 제목과 같은 글꼴·크기·위치 (위치는 JS 가 첫 화면 제목에 맞춤) → 로딩이 끝나도 제목이 안 움직임 */
   .boot .in { visibility: hidden; position: absolute; left: 0; right: 0; top: 40%; display: flex; flex-direction: column; align-items: center; gap: var(--block-gap); }
