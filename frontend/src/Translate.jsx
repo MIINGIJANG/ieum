@@ -60,6 +60,7 @@ export function TranslatePane(props) {
     const my = ++seq.current;
     const text = qRef.current.value.trim();
     if (!text) { qRef.current.focus(); return; }
+    qRef.current.blur();                                   // 보낸 뒤에는 입력창 커서를 끔 (휴대폰은 키보드도 내려감)
     if (!open) setTurns((t) => t + 1);                     // 커튼 열림 (열려 있으면 새 글로 바꿔 다시 재생)
     let d;
     try { d = await translateText(text); } catch { return; }
@@ -108,7 +109,7 @@ export function TranslatePane(props) {
       </div>
       <div className="tbox">   {/* 입력창 + 커튼(아바타·단어)을 한 상자에: 커튼이 내려가면 상자가 아래로 늘어남 */}
       <form className="tquery" onSubmit={(e) => { e.preventDefault(); send(); }}>
-        <Input ref={qRef} className="bg-background pr-[88px]" placeholder="번역할 내용을 입력하세요" aria-label="번역할 내용" autoComplete="off"
+        <Input ref={qRef} className="bg-background pl-8 pr-[88px]" placeholder="번역할 내용을 입력하세요" aria-label="번역할 내용" autoComplete="off"
                onInput={prefetch} />
         <div className="ttools">
           <Button variant="ghost" size="icon" className="tgo" aria-label="번역하기" onClick={send}>
