@@ -5,7 +5,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { answers, fetchExamples, fetchWords, preloadPages, prefetchAnswer, query, warmServer } from "./api.js";
-import { bootSteps, loadExternal, loadTranslateAvatar, offlinePrecache, signals } from "./boot.js";
+import { bootSteps, loadExternal, offlinePrecache, signals } from "./boot.js";
 import { SHOW, currentShown, markAsked, setPool, visibleExamples } from "./examples.js";
 import { state as player, loadPlayback, play, stop } from "./player.js";
 import { Answer, Controls, Glosses, Sources, buildItems } from "./Results.jsx";
@@ -86,6 +86,7 @@ export default function App() {
   // 모드 화면 전환: 이전 모드의 화면(data-pane, 안의 팝업까지 전부)은 0.3초 동안 흐려지며 함께 내려가고, 다음 모드의 화면은 그대로 올라옴.
   //  곡선은 모드 전환 블럭과 같음. 도중에 다시 바꾸면 지금 상태에서 그대로 반대로 (CSS 전환이라 이어서 되돌아감)
   //  다 닫힌 요소는 자리도 비움(display: none) → 다시 열 때는 자리를 먼저 돌려놓고 열림
+  const avMove = useRef(0);
   const paneTimer = useRef(0);
   useLayoutEffect(() => {
     const panes = [...document.querySelectorAll(".app > [data-pane]")];
@@ -117,11 +118,15 @@ export default function App() {
     // 화면을 잠깐 내려 두는 것처럼: 채팅 쪽 상태(카메라·SOS 팝업, 답변 등)는 건드리지 않고 그대로 두었다가 돌아오면 그대로 보임
     // 아바타는 탭마다 따로: 채팅은 작업복 아바타, 번역은 평상복 아바타(처음 번역 탭을 열 때 불러옴). 재생은 window.avatar 로
     stop();
-    if (mode === "translate") {
-      window.avatar = null;
-      loadTranslateAvatar(document.querySelector(".translate .tav"), document.querySelector(".translate .tstage"))
-        .then((a) => { if (document.body.dataset.mode === "translate" && a) { window.avatar = a; dispatchEvent(new Event("translate-avatar-ready")); } });
-    } else window.avatar = window.__chatAvatar || null;
+    // 아바타는 하나만 (휴대폰 메모리: 두 개를 띄우면 브라우저가 페이지를 다시 불러옴). 이전 화면이 닫힌 뒤(0.3초) 캔버스를 이 탭 무대로 옮김
+    window.avatar = window.__chatAvatar || null;
+    clearTimeout(avMove.current);
+    avMove.current = setTimeout(() => {
+      const av = document.getElementById("av");
+      const to = document.querySelector(mode === "translate" ? ".translate .tstage" : "#stage");
+      if (av && to && av.parentNode !== to) to.prepend(av);
+      if (window.__chatAvatar) to?.classList.add("three");
+    }, 300);
     if (mode === "chat") { if (data && data.mode !== "none") loadPlayback(data, items.current); else loadPlayback(null, []); }
     // 다시 보일 때: 숨겨 둔 동안 못 잰 폭(단어 블록 줄 맞추기·안내 문구 크기)만 바로 다시 잼.
     //  팝업 자리는 여기서 재지 않음 (아직 12px 내려간 상태라 그 자리에 붙었다가 끝에 튐) → 다 올라온 뒤 finish 에서

@@ -9,7 +9,7 @@
 //    (첫 화면이 예시 질문의 답과 그 단어 동작을 미리 받아 두므로 예시 질문은 오프라인에서도 됨)
 // 4) 글꼴(Google Fonts): 한 번 받은 글꼴은 저장해 둔 것을 씀
 // SOS(/sos/, 위치·응급실)는 실시간 정보라 저장하지 않음.
-const CACHE = "ieum-offline-v2";
+const CACHE = "ieum-offline-v2";   // 이름을 바꾸면 저장해 둔 것이 모두 지워지므로 그대로
 const META_URL = "/__offline__/meta";              // 저장해 둔 파일의 해시와 마지막으로 받은 목록
 const MANIFEST_URL = "./offline/manifest";
 const MANIFEST_FRESH_MS = 15000;                   // 한 번 받은 목록은 15초 동안 그대로 씀 (화면 하나가 뜰 때 요청 수십 개가 한꺼번에 옴)
@@ -122,6 +122,9 @@ async function postKey(req) {
     if (body.seen) return null;                      // 화면에 보였다는 기록용 (답이 없음) → 저장 안 함
     return `${url.origin}/__offline__/query?text=${encodeURIComponent(norm(body.text))}&beam=${body.beam || 4}`;
   }
+  // 번역(한글 → 수어)·문장 만들기(고른 낱말 → 문장): 한 번 받은 것은 오프라인에서도 그대로
+  if (url.pathname.endsWith("/translate")) return `${url.origin}/__offline__/translate?text=${encodeURIComponent(norm(body.text))}`;
+  if (url.pathname.endsWith("/compose")) return `${url.origin}/__offline__/compose?words=${encodeURIComponent((body.words || []).join("|"))}`;
   return null;
 }
 // 단어 동작(POST /motions {glosses}): 단어마다 따로 저장 → 오프라인에서는 요청한 단어 중 저장해 둔 것만 모아 답함
@@ -181,6 +184,6 @@ self.addEventListener("fetch", (e) => {
     })());
     return;
   }
-  if (req.method === "POST" && url.pathname.endsWith("/query")) e.respondWith(postKey(req).then((key) => networkFirst(req, key)));
+  if (req.method === "POST" && /\/(query|translate|compose)$/.test(url.pathname)) e.respondWith(postKey(req).then((key) => networkFirst(req, key)));
   else if (req.method === "POST" && url.pathname.endsWith("/motions")) e.respondWith(motions(req));
 });
