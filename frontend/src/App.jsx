@@ -132,7 +132,7 @@ export default function App() {
   async function run() {
     const q = qRef.current.value.trim();
     if (!q) { qRef.current.focus(); return; }
-    if (touch) qRef.current.blur();             // 질문을 보내면 휴대폰 키보드 내림 (결과가 가려지지 않게)
+    qRef.current.blur();                        // 질문을 보내면 입력창 커서를 끔 (휴대폰은 키보드도 내려가 결과가 가려지지 않게)
     setBusy(true);
     try {
       const d = await query(q);
