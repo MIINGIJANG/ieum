@@ -128,7 +128,8 @@
   .translate .swap { width: 64px; height: 40px; padding: 0; transition: background-color .15s, rotate .3s cubic-bezier(.3,.7,.2,1); }
   .translate .swap svg { width: 22px; height: 22px; }
   .translate .tquery { position: relative; }
-  .translate .ttool { position: absolute; right: 12px; top: 50%; margin-top: -20px; animation: tfade .3s cubic-bezier(.3,.7,.2,1); }
+  .translate .ttools { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; }   /* 채팅 입력창 아이콘과 같은 배치 */
+  .translate .tswapin { animation: tfade .3s cubic-bezier(.3,.7,.2,1); }   /* 마이크 ↔ 카메라 바뀔 때 */
   @keyframes tfade { from { opacity: 0; } to { opacity: 1; } }
   .results[data-state="off"], .hero[data-state="off"] #panel, .hero[data-state="off"] #sosPanel { translate: 0 12px; }
   .app > [data-pane][data-state="gone"] { display: none !important; }
