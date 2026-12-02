@@ -1,0 +1,51 @@
+{
+  "about": "avatar_casual.glb 설정 (번역 탭 아바타, Rocketbox Male_Adult_02). 항목 설명은 avatar.json 의 about",
+  "bones": {},
+  "clothTint": false,
+  "hat": false,
+  "roughness": 0.78,
+  "torsoScale": 0.9,
+  "frameBottom": 0.12,
+  "physique": {
+    "waist": [
+      0.97,
+      1,
+      0.97
+    ],
+    "chest": [
+      1.07,
+      1,
+      1.06
+    ],
+    "neck": [
+      1.05,
+      1,
+      1.05
+    ],
+    "shoulders": 1.1,
+    "upperArm": [
+      1,
+      1.14,
+      1.14
+    ],
+    "forearm": [
+      1,
+      1.1,
+      1.1
+    ],
+    "upperChest": [
+      1.07,
+      1,
+      1.06
+    ]
+  },
+  "normalScale": {
+    "body": 0.3,
+    "head": 0.7
+  },
+  "undershirt": false,
+  "neckLength": 1.15,
+  "shoulderLift": 8,
+  "frameMargin": 0.07,
+  "twistShare": 0.8
+}
