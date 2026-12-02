@@ -90,6 +90,7 @@ export function TranslatePane(props) {
   const [turns, setTurns] = useState(0);                  // ↓ 를 누른 횟수 (홀수면 커튼이 열린 상태)
   const [spins, setSpins] = useState(0);                  // ⇌ 가 시계 방향으로 180도씩 돈 횟수
   const [data, setData] = useState(null);                 // 번역 결과 (/translate)
+  const [shownFrom, setShownFrom] = useState("ko");       // 커튼 안 내용의 방향: 커튼이 다 올라간 뒤에만 바뀜 (올라가는 동안 다른 내용이 비치지 않게)
   const [view, setView] = useState("speak");              // 수어 → 한글 커튼 안: cam(카메라 수어 입력) · speak(스피커)
   const camHost = useRef(null), composeSeq = useRef(0);
   const order = from === "ko" ? ["ko", "ksl"] : ["ksl", "ko"];
@@ -198,8 +199,10 @@ export function TranslatePane(props) {
     qRef.current.value = "";                               // 언어를 바꾸면 입력창도 비움
     before.current = Object.fromEntries(Object.entries(label.current).map(([k, el]) => [k, el?.getBoundingClientRect().left]));
     stopVoice();
-    if (open) { seq.current++; stop(); rollTo(false); setTurns((t) => t + 1); }   // 열려 있으면 커튼을 올리고 화살표도 ↓ 로
-    setFrom((f) => (f === "ko" ? "ksl" : "ko"));
+    const next = from === "ko" ? "ksl" : "ko";
+    if (open) { seq.current++; stop(); rollTo(false, () => setShownFrom(next)); setTurns((t) => t + 1); }   // 열려 있으면 커튼을 다 올린 뒤에 내용 바꿈
+    else setShownFrom(next);
+    setFrom(next);
     setSpins((n) => n + 1);                                // ⇌ 는 누를 때마다 시계 방향으로 180도 (버튼 상자는 그대로)
   };
   // 언어 자리 바꾸기: 바뀐 자리에서 예전 자리만큼 되돌려 놓고 0.3초 동안 새 자리로 (FLIP)
@@ -243,14 +246,14 @@ export function TranslatePane(props) {
       <div className="tcurtain" ref={curtain} hidden>
         <div className="tshow">
           {/* 한글 → 수어: 아바타·수어 단어·다시 보기 (아바타 그림판은 늘 남겨 둠: 숨기기만) */}
-          <div className="tsign" hidden={from !== "ko"}>
+          <div className="tsign" hidden={shownFrom !== "ko"}>
             <div className="stage tstage"><canvas className="tav" aria-label="수어 아바타 (번역)" /></div>
             <Glosses items={its} olRef={olRef} id={null} />
             <Button className="treplay" onClick={() => { if (data) { loadPlayback(data, items.current); play(); } }}>다시 보기</Button>
           </div>
           {/* 수어 → 한글: 큰 스피커. 누르면 입력창 글을 소리로 (말하는 동안 주황, 말하는 중에 누르면 처음부터) */}
-          <div className="tcam" ref={camHost} hidden={from !== "ksl" || view !== "cam"} />   {/* 카메라 수어 입력 (sign/app.js 의 팝업을 옮겨 옴) */}
-          <div className="tspeak" hidden={from !== "ksl" || view !== "speak"}>
+          <div className="tcam" ref={camHost} hidden={shownFrom !== "ksl" || view !== "cam"} />   {/* 카메라 수어 입력 (sign/app.js 의 팝업을 옮겨 옴) */}
+          <div className="tspeak" hidden={shownFrom !== "ksl" || view !== "speak"}>
             <Button variant="secondary" className={`tspeaker${speaking ? " on" : ""}`} aria-label={speaking ? "처음부터 다시 듣기" : "소리로 듣기"}
                     onClick={() => tts.current.speak(qRef.current.value.trim())}><SpeakerIcon /></Button>
           </div>
