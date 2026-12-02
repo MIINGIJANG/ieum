@@ -4,8 +4,12 @@ python scripts/data/import_team_3d.py ~/Downloads/데이터_전달자료_3D처�
 python scripts/data/import_team_3d.py ~/Downloads/KOSHA_추가수어자료_3D형식      (자료목록.json 이 있는 전달본, 2026-11-05)
 python scripts/data/import_team_3d.py ~/Downloads/웹사이트_신규수어자료            (같은 형식, 2026-11-17, 64단어)
 python scripts/data/import_team_3d.py "~/Downloads/추가 단어"                     (목록 파일 없이 좌표_3D·재생상태만, 2026-11-27, 8단어)
+python scripts/data/import_team_3d.py ~/Downloads/병원_의료_문서좌표               (meta.json + words/, 2026-12-02, 병원·의료 110단어)
 
 폴더 구조 (README.md 참고)
+  meta.json + words/<단어>.json  (2026-12-02 병원·의료 전달본) {"word","tier","fps","pose":[프레임][13][3],"hand_right","hand_left":[프레임][21][3]}
+                                 pose 순서 nose,neck,r_shoulder,r_elbow,r_wrist,l_shoulder,l_elbow,l_wrist,mid_hip,r_eye,l_eye,r_ear,l_ear
+                                 (앞 8개는 OpenPose BODY_25 와 같은 순서). 손은 몸 손목에 이미 붙여 둠. tier A 만 가져옴 (B 는 검토용)
   처리현황.csv                 단어마다 파일·출처·service_use_policy (review_only 는 가져오지 않음)
     또는 자료목록.json          {"items": [{word, file, playback_state, source_mode, source_id, gloss_raw, service_use_policy}]}
   좌표/<단어>.json             {"gloss","fps","landmarks": {pose_keypoints_3d, face_keypoints_3d, hand_*_keypoints_3d}} 평탄 x,y,z
@@ -72,6 +76,14 @@ SKIP = {
     # 2026-11-27 추가 단어 (8단어, 목록 파일 없음)
     "고열": "앞부분에서 어깨선이 꼬이고 팔 뼈 길이가 클립 중앙값의 1.5배로 튐",
 }
+# 2026-12-02 병원·의료 전달본(meta.json + words/)에서 가져오지 않는 단어: 값으로 점검해서 뺌 (위 SKIP 은 예전 전달본 자료 기준이라 여기엔 쓰지 않음)
+SKIP_POSE13 = {
+    "다리": "손목이 한 프레임에 어깨너비 0.96만큼 튀고 팔 뼈 길이가 클립 중앙값의 3.4배로 튐 (이상치 프레임)",
+    "일정": "손목이 한 프레임에 어깨너비 0.96만큼 튀고 팔 뼈 길이가 클립 중앙값의 3.2배로 튐 (이상치 프레임)",
+    "불편하다": "팔 뼈 길이가 클립 중앙값의 1.7배로 튐 (예전 '고열' 1.5배와 같은 기준)",
+    "이용": "지금 문서에서는 '1개 걸이용(걸기 위한)'의 '이용'으로만 뽑혀 뜻이 다름 → 병원 기능을 만들 때 뜻 구분과 함께 다시 봄",
+}
+POSE13 = "relative3d_pose13"   # 이 전달본의 source_mode (목록 행에 붙임)
 MIN_FRAMES = 8          # 앞뒤를 자른 뒤 이보다 짧으면 문장에서 잘라 온 조각으로 보고 가져오지 않음 (0.27초)
 MP_SOURCES = ("mediapipe_relative3d_estimate", "supplied_relative3d")      # 어깨가 좁게 잡힌 자료 (코 높이로 크기 맞춤)
 REF_NOSE = 0.524                                                             # AI Hub 3D 목→코 높이 중앙값 (어깨너비 단위)
@@ -92,7 +104,57 @@ def fit_z(pairs):
     return bs
 
 
+def load_pose13(folder, row, L):
+    """병원·의료 전달본(2026-12-02) 한 단어: pose 13점 + 손 21점, 어깨 중점 원점·어깨너비 단위·+Y 위·+Z 카메라 쪽.
+    y·z 를 뒤집어 이 저장소 기준으로. 손은 이미 몸 손목에 붙어 있음. 팔 뼈가 기존 3D 동작보다 1.15배 넘게 길면 깊이만 줄임,
+    목→코 높이가 기준과 많이 다르면 크기를 맞춤 (예전 전달본과 같은 기준)."""
+    d = json.loads(find(folder, row["file"]).read_text(encoding="utf-8"))
+    flip = lambda p: None if not p or not any(p) else [p[0], -p[1], -p[2]]
+    frames = []
+    for t, pose in enumerate(d["pose"]):
+        P = [flip(p) for p in pose] if pose else None
+        hand = lambda key: ([flip(p) for p in d[key][t]] if t < len(d[key]) and d[key][t] else None)
+        f = {"body": P[:8] if P else None, "rh": hand("hand_right"), "lh": hand("hand_left"), "face": None}
+        if P and P[0] and P[9] and P[10]:
+            f["fk"] = [P[0], P[10], P[9]]                    # 코, 왼눈, 오른눈 (예전 BODY_25 의 0·16·15)
+        frames.append(f)
+    # 깊이: 팔 뼈(위팔·아래팔) 3D 길이 중앙값이 기존 동작 기준보다 1.15배 넘게 길 때만 몸·손 z 를 같은 배율로 줄임
+    arm = [((2, 3), L["arm"][(2, 3)]), ((3, 4), L["arm"][(3, 4)]), ((5, 6), L["arm"][(5, 6)]), ((6, 7), L["arm"][(6, 7)])]
+    ratio = []
+    for f in frames:
+        b = f["body"]
+        for (i, j), r in arm:
+            if b and b[i] and b[j]:
+                ratio.append(math.dist(b[i], b[j]) / r)
+    med = sorted(ratio)[len(ratio) // 2] if ratio else 1.0
+    sb = 1.0
+    if med > 1.15:
+        pairs = [((f["body"][j][0] - f["body"][i][0]) ** 2 + (f["body"][j][1] - f["body"][i][1]) ** 2, f["body"][j][2] - f["body"][i][2], r)
+                 for f in frames if f["body"] for (i, j), r in arm if f["body"][i] and f["body"][j]]
+        sb = min(1.0, fit_z(pairs))                         # 줄이기만 (정면 모양만으로 길면 깊이를 늘려도 맞지 않음)
+    # 크기: 목→코 높이 중앙값이 기준(AI Hub 3D)보다 20% 넘게 크면 목을 중심으로 줄임 (어깨는 그대로)
+    noses = sorted(f["body"][1][1] - f["body"][0][1] for f in frames if f["body"] and f["body"][0] and f["body"][1])
+    ks = 1.0
+    if noses and noses[len(noses) // 2] > REF_NOSE * 1.2:
+        ks = max(0.6, REF_NOSE / noses[len(noses) // 2])
+    for f in frames:
+        b = f["body"]
+        if not (b and b[1]) or (sb == 1.0 and ks == 1.0):
+            continue
+        neck = b[1]
+        tf = lambda p: None if p is None else [round(neck[0] + (p[0] - neck[0]) * ks, 4), round(neck[1] + (p[1] - neck[1]) * ks, 4),
+                                                round(neck[2] + (p[2] - neck[2]) * ks * sb, 4)]
+        dz = lambda p: None if p is None else [p[0], p[1], round(neck[2] + (p[2] - neck[2]) * sb, 4)]   # 어깨는 크기를 바꾸지 않음 (깊이만)
+        f["body"] = [dz(p) if i in (2, 5) else tf(p) for i, p in enumerate(b)]
+        for k in ("rh", "lh", "fk"):
+            if f.get(k):
+                f[k] = [tf(p) for p in f[k]]
+    return frames, float(d.get("fps", 30)), dict(sb=sb, sh={"rh": sb, "lh": sb}, ks=ks, arm=round(med, 2))
+
+
 def load(folder, row, L):
+    if row.get("source_mode") == POSE13:
+        return load_pose13(folder, row, L)
     d = json.loads(find(folder, row["file"]).read_text(encoding="utf-8"))
     st = json.loads(find(folder, row["playback_state"]).read_text(encoding="utf-8"))
     lm, ps = d["landmarks"], st["point_status"]
@@ -229,6 +291,16 @@ def read_rows(folder):
     둘 다 없으면(2026-11-27 '추가 단어' 전달본) 좌표_3D/<단어>.json 과 재생상태/<단어>.json 을 짝지어 읽음
     (MediaPipe 후처리본으로 봄: 재생상태의 input_kind 가 postprocessed_avatar)."""
     csv_p, json_p = find(folder, "처리현황.csv"), find(folder, "자료목록.json")
+    meta_p = find(folder, "meta.json")
+    if meta_p.exists() and find(folder, "words").is_dir():          # 2026-12-02 병원·의료 전달본: tier A 만 가져옴
+        meta = json.loads(meta_p.read_text(encoding="utf-8"))
+        rows = []
+        for word, it in meta["words"].items():
+            ok = it.get("tier") == "A"
+            rows.append({"word": nfc(word), "file": f"words/{nfc(word)}.json", "playback_state": "", "source_mode": POSE13, "source_id": it.get("kind", ""),
+                         "service_use_policy": "integration_candidate" if ok else f"tier {it.get('tier')}: {it.get('kind')}{' ' + ','.join(it['flags']) if it.get('flags') else ''}",
+                         "gloss_raw": ""})
+        return rows
     if csv_p.exists():
         return list(csv.DictReader(open(csv_p, encoding="utf-8-sig")))
     if not json_p.exists():
@@ -266,8 +338,9 @@ def main():
         g = NAMES.get(word) or nfc(row.get("gloss_raw") or "") or word + "1"
         if word in NAMES and not row.get("gloss_raw"):
             g = NAMES[word]
-        if word in SKIP and not a.only:
-            report.append(f"  {word:<8} 가져오지 않음: {SKIP[word]}")
+        skip = SKIP_POSE13 if row.get("source_mode") == POSE13 else SKIP      # 예전 전달본에서 뺀 이유는 그 자료에만 해당
+        if word in skip and not a.only:
+            report.append(f"  {word:<8} 가져오지 않음: {skip[word]}")
             continue
         if row["service_use_policy"] != "integration_candidate":
             report.append(f"  {word:<8} 검토용 자료 ({row['service_use_policy']}) → 가져오지 않음")
