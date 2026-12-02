@@ -249,7 +249,7 @@ export function TranslatePane(props) {
           {from === "ko"
             ? <Button key="mic" ref={mic} variant="ghost" size="icon" className="tswapin tmic" aria-label="음성으로 질문하기" hidden={!SR}
                       onClick={() => voice.current?.listen()}><MicIcon /></Button>
-            : <Button key="cam" variant="ghost" size="icon" className="tswapin" aria-label="카메라로 수어 입력" onClick={openCam}><CameraIcon /></Button>}
+            : <Button key="cam" variant="ghost" size="icon" className={"tswapin" + (open && view === "cam" ? " text-camera-on hover:text-camera-on" : "")} aria-pressed={open && view === "cam"} aria-label="카메라로 수어 입력" onClick={openCam}><CameraIcon /></Button>}
         </div>
       </form>
       {/* 커튼: 입력창 아래, 같은 상자 안. 처음엔 접혀 있음 (높이 0) */}
