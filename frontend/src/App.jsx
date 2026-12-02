@@ -2,7 +2,7 @@
 // 첫 화면(제목·입력창·SOS·예시 질문) → 질문을 보내면 입력창이 위로 올라가고 결과(아바타·단어 블록·답변·출처)가 아래에서 올라옴.
 // 카메라 수어 입력(web/sign/app.js)·SOS(web/sos.js)·아바타(web/avatar.js)는 예전 파일을 그대로 불러다 쓰므로,
 // 그 파일들이 찾는 화면 요소(id)는 예전과 똑같이 둠.
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { answers, fetchExamples, fetchWords, preloadPages, prefetchAnswer, query, warmServer } from "./api.js";
 import { bootSteps, loadExternal, offlinePrecache, signals } from "./boot.js";
@@ -87,6 +87,26 @@ export default function App() {
   //  곡선은 모드 전환 블럭과 같음. 도중에 다시 바꾸면 지금 상태에서 그대로 반대로 (CSS 전환이라 이어서 되돌아감)
   //  다 닫힌 요소는 자리도 비움(display: none) → 다시 열 때는 자리를 먼저 돌려놓고 열림
   const avMove = useRef(0);
+  // 팀원 이름: 매 프레임 내용(·떠 있는 팝업이 지금 그려진) 맨 아래 + 12px 에. 짧으면 화면 맨 아래.
+  //  팝업은 페이지 흐름 밖(absolute)이라 열고 닫히는 동안에도 실제 모습을 그대로 따라감 (휴대폰 시트는 화면에 붙어 있어 제외)
+  const teamRef = useRef(null);
+  useEffect(() => {
+    let raf = 0, last = "";
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const el = teamRef.current, app = document.querySelector(".app");
+      if (!el || !app) return;
+      let b = app.getBoundingClientRect().bottom;
+      for (const p of document.querySelectorAll("#panel, #sosPanel")) {
+        if (p.hidden || p.classList.contains("embedded") || getComputedStyle(p).position === "fixed") continue;
+        b = Math.max(b, p.getBoundingClientRect().bottom);
+      }
+      const top = `max(${Math.ceil(b + scrollY + 12)}px, calc(100svh - 28px - env(safe-area-inset-bottom)))`;
+      if (top !== last) { el.style.top = top; last = top; }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
   const paneTimer = useRef(0);
   useLayoutEffect(() => {
     const panes = [...document.querySelectorAll(".app > [data-pane]")];
@@ -302,7 +322,7 @@ export default function App() {
         {/* 번역 모드 화면 (구성만). 처음엔 닫힌 채로 자리도 비워 둠 → 모드 전환이 열고 닫음 */}
         <TranslatePane data-pane="translate" data-state="gone" />
       </main>
-      <footer className="team" aria-label="만든 사람">{TEAM.join(" | ")}</footer>
+      <footer className="team" ref={teamRef} aria-label="만든 사람">{TEAM.join(" | ")}</footer>
     </>
   );
 }
