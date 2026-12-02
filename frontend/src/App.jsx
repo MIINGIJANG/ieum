@@ -59,6 +59,8 @@ function Boot({ show, progress }) {
   );
 }
 
+const TEAM = ["김은학", "김주형", "이서영", "장민기", "정지혜"].sort((a, b) => a.localeCompare(b, "ko"));   // 화면 맨 아래 가운데, 가나다 순
+
 export default function App() {
   const [booting, setBooting] = useState(true);
   const [bootProgress, setBootProgress] = useState(0);   // 첫 로딩 막대 (0~100)
@@ -295,6 +297,7 @@ export default function App() {
         {/* 번역 모드 화면 (구성만). 처음엔 닫힌 채로 자리도 비워 둠 → 모드 전환이 열고 닫음 */}
         <TranslatePane data-pane="translate" data-state="gone" />
       </main>
+      <footer className="team" aria-label="만든 사람">{TEAM.join(" | ")}</footer>
     </>
   );
 }
