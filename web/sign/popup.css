@@ -146,5 +146,6 @@
                   transform: none !important; opacity: 1 !important; max-height: none !important; height: auto !important; overflow: visible !important;
                   width: auto !important; padding: 4px 0 0 !important; box-shadow: none !important; border-radius: 0 !important; }
 #panel.embedded > .sheet-grab, #panel.embedded #suggest { display: none !important; }
-#panel.embedded .cam, #panel.embedded .box { background: var(--box); }
+/* 모양은 카메라 팝업 그대로 (팝업 바탕 --hover, 안쪽 여백 12, 모서리 14 · 칸 바탕 --bg · 단어 블럭 --box) */
+#panel.embedded, body:has(#qrow) #panel.embedded { background: var(--hover) !important; padding: 12px !important; border-radius: 14px !important; }
 
