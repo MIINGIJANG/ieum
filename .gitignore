@@ -31,3 +31,6 @@ data/logs/
 
 # 화면(React) 빌드 도구
 frontend/node_modules/
+
+# 아바타 변환 중간 파일 (scripts/avatar)
+build/
