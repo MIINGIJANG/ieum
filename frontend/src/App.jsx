@@ -2,7 +2,7 @@
 // 첫 화면(제목·입력창·SOS·예시 질문) → 질문을 보내면 입력창이 위로 올라가고 결과(아바타·단어 블록·답변·출처)가 아래에서 올라옴.
 // 카메라 수어 입력(web/sign/app.js)·SOS(web/sos.js)·아바타(web/avatar.js)는 예전 파일을 그대로 불러다 쓰므로,
 // 그 파일들이 찾는 화면 요소(id)는 예전과 똑같이 둠.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { answers, fetchExamples, fetchWords, preloadPages, prefetchAnswer, query, warmServer } from "./api.js";
 import { bootSteps, loadExternal, offlinePrecache, signals } from "./boot.js";
@@ -59,7 +59,6 @@ function Boot({ show, progress }) {
   );
 }
 
-const TEAM = ["김은학", "김주형", "이서영", "장민기", "정지혜"].sort((a, b) => a.localeCompare(b, "ko"));   // 화면 맨 아래 가운데, 가나다 순
 
 export default function App() {
   const [booting, setBooting] = useState(true);
@@ -87,32 +86,6 @@ export default function App() {
   //  곡선은 모드 전환 블럭과 같음. 도중에 다시 바꾸면 지금 상태에서 그대로 반대로 (CSS 전환이라 이어서 되돌아감)
   //  다 닫힌 요소는 자리도 비움(display: none) → 다시 열 때는 자리를 먼저 돌려놓고 열림
   const avMove = useRef(0);
-  // 팀원 이름: 늘 페이지 맨 아래(바닥에서 12px). 팝업이 페이지를 늘리고 줄이는 동안에도 매 프레임 따라감 (휴대폰 시트는 화면에 붙어 있어 제외)
-  const teamRef = useRef(null);
-  useEffect(() => {
-    let raf = 0, last = "";
-    const tick = () => {
-      raf = requestAnimationFrame(tick);
-      const el = teamRef.current, app = document.querySelector(".app");
-      if (!el || !app) return;
-      // 페이지 끝 = 내용·팝업 끝(+ 이름 자리 40px)과 팝업이 늘려 둔 페이지 길이(min-height) 중 큰 쪽.
-      //  팝업이 닫히는 중이면 늘려 둔 길이는 지금 화면 아래 끝까지만 (화면이 원래 자리로 올라가는 동안 이름도 같이 따라옴)
-      let end = app.getBoundingClientRect().bottom + scrollY + 40;
-      for (const p of document.querySelectorAll("#panel, #sosPanel")) {
-        if (p.hidden || p.classList.contains("embedded") || getComputedStyle(p).position === "fixed") continue;
-        end = Math.max(end, p.getBoundingClientRect().bottom + scrollY + 40);
-      }
-      const de = document.documentElement, body = document.body;
-      let minH = body.dataset.mode === "translate" ? 0 : Math.max(parseFloat(de.style.minHeight) || 0, parseFloat(body.style.minHeight) || 0);
-      const closing = (body.classList.contains("sign-open") && !window.__sign?.isOpen?.()) || (body.classList.contains("sos-open") && !window.__sos?.isOpen?.());
-      if (closing) minH = Math.min(minH, scrollY + innerHeight);
-      end = Math.max(end, minH);
-      const top = `max(${Math.ceil(end - 28)}px, calc(100svh - 28px - env(safe-area-inset-bottom)))`;
-      if (top !== last) { el.style.top = top; last = top; }
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, []);
   const paneTimer = useRef(0);
   useLayoutEffect(() => {
     const panes = [...document.querySelectorAll(".app > [data-pane]")];
@@ -328,7 +301,6 @@ export default function App() {
         {/* 번역 모드 화면 (구성만). 처음엔 닫힌 채로 자리도 비워 둠 → 모드 전환이 열고 닫음 */}
         <TranslatePane data-pane="translate" data-state="gone" />
       </main>
-      <footer className="team" ref={teamRef} aria-label="만든 사람">{TEAM.join(" | ")}</footer>
     </>
   );
 }

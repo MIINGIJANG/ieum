@@ -85,7 +85,7 @@
   .app {
     max-width: 1080px;
     margin: 0 auto;
-    padding: 20px 16px 0;   /* 아래 여백은 body 가 (팀원 이름 자리) */
+    padding: 20px 16px 48px;
     display: grid;
     gap: var(--block-gap);
   }
@@ -97,7 +97,7 @@
   body.landing.sign-open { overflow: auto; }   /* 카메라 팝업이 떠 있는 동안은 아래로 내려 볼 수 있게 */
   .hero { display: grid; gap: var(--block-gap); align-content: center; justify-items: center; }
   /* 첫 화면: 입력창이 화면 가운데에 오도록 (맨 위 모드 전환 높이 + 간격만큼 위아래로 같이 빼서, 전환이 생겨도 제목·입력창 자리 그대로) */
-  body.landing .hero { min-height: calc(100svh - 60px - env(safe-area-inset-bottom) - 2 * (var(--mode-h) + var(--block-gap))); }
+  body.landing .hero { min-height: calc(100svh - 68px - 2 * (var(--mode-h) + var(--block-gap))); }
   .mode-switch { justify-self: center; margin-top: 1.5px; }   /* 모양은 components/ui/mode-switch.jsx. 위로 1.5px 나온 블럭이 잘리지 않게 */
   /* 모드 화면 전환 (App.jsx): 이전 모드 요소는 닫힘(흐려지며 살짝 내려감), 다음 모드 요소는 열림. 0.3초, 모드 전환 블럭과 같은 곡선.
      번역 모드는 아직 내용이 없어 맨 위 전환만 보이는 빈 화면 */
@@ -235,14 +235,6 @@
   .empty { color: var(--muted-foreground); }
 
   /* 첫 로딩 화면: 아바타·출처 이미지·번역 모델을 모두 준비한 뒤 사라짐 (사용 중에는 기다림 없음) */
-  /* 팀원 이름: 페이지 맨 아래 가운데 (페이지가 화면보다 짧으면 화면 맨 아래). 페이지 아래 여백에 놓임 */
-  .team { position: absolute; left: 0; right: 0; top: calc(100svh - 28px - env(safe-area-inset-bottom));   /* 실제 자리는 App.jsx 가 매 프레임 */ text-align: center; pointer-events: none;
-          font-size: .8125rem; line-height: 16px; color: var(--active); white-space: pre; }   /* 지금 표현 중인 수어 블록 색 */
-  /* 이름은 html 기준: 팝업이 페이지를 늘릴 때(sos.js 는 html, sign/app.js 는 body 의 min-height) 둘 다 따라감 */
-  html { position: relative; min-height: 100svh; }
-  html:has(body[data-mode="translate"]) { min-height: 100svh !important; }   /* 채팅 쪽 팝업이 늘려 둔 페이지 길이는 번역 화면에선 쓰지 않음 */
-  body[data-mode="translate"] { min-height: 0 !important; }
-  body { box-sizing: border-box; padding-bottom: calc(12px + 16px + 12px + env(safe-area-inset-bottom)); }   /* 내용 ~ 이름 12 · 이름 16 · 이름 ~ 바닥 12 */
   .boot { position: fixed; inset: 0; z-index: 1000; background: var(--background); }
   /* 제목 '이음'은 첫 화면 제목과 같은 글꼴·크기·위치 (위치는 JS 가 첫 화면 제목에 맞춤) → 로딩이 끝나도 제목이 안 움직임 */
   .boot .in { visibility: hidden; position: absolute; left: 0; right: 0; top: 40%; display: flex; flex-direction: column; align-items: center; gap: var(--block-gap); }
