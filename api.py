@@ -150,6 +150,14 @@ def query(req: Query, request: Request):
     return {"ok": True} if req.seen else r
 
 
+@app.post("/translate")
+def translate(req: Text, request: Request):
+    """번역 모드: 입력한 글을 그대로 수어로 (문서 검색·Claude 없음). 입력은 저장·기록하지 않음."""
+    if not guard.allow("translate", guard.who(request), 60):
+        return {"mode": "translate", "text": req.text, "sentences": [], "motion": None, "limited": True}
+    return pipe.sign_text(req.text[:guard.MAX_TEXT])
+
+
 @app.get("/demo_sentences")
 def demo_sentences():
     """조원이 확정한 안내 문장 목록 (웹 예시 버튼용)."""

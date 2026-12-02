@@ -488,6 +488,18 @@ class SafetySignPipeline:
                                                               texts=[s["korean"] for s in sents for _ in s["gloss"]],
                                                               words=[w for s in sents for w in _gloss_words(s)])}
 
+    def sign_text(self, text):
+        """번역 모드: 아무 문장이나 그대로 수어로 (문서 검색·Claude·번역 모델 없이, 규칙 기반 어순·대체 표현·지문자).
+        사용자가 쓴 글이므로 수어 없는 단어 기록(missing)에는 남기지 않음."""
+        text = clean_spoken(text)
+        sents = [self.sign_sentence(s) for s in split_sentences(text) or [text]]
+        sents = [s for s in sents if s["gloss"]]
+        motion = self.motion_for([g for s in sents for g in s["gloss"]],
+                                 [n for s in sents for n in (s.get("nms") or [None] * len(s["gloss"]))],
+                                 [s["korean"] for s in sents for _ in s["gloss"]], log=False,
+                                 words=[w for s in sents for w in _gloss_words(s)]) if sents else None
+        return {"mode": "translate", "text": text, "sentences": sents, "motion": motion}
+
     def best_demo(self, question):
         if not self.demo:
             return None, 0.0

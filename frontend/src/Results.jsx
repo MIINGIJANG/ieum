@@ -42,9 +42,9 @@ export function buildItems(data) {
   return items;
 }
 
-export function Glosses({ items, olRef }) {
+export function Glosses({ items, olRef, id = "glosses" }) {
   return (
-    <ol className="glosses" id="glosses" aria-label="수어 순서" ref={olRef}>
+    <ol className="glosses" id={id || undefined} aria-label="수어 순서" ref={olRef}>
       {items.map((it, n) => it.cont ? null : (
         <Badge as="li" variant={it.play ? "play" : "nomo"} key={n} className={it.className} title={it.title} ref={(li) => { it.li = li; }}
             {...(it.play ? {
