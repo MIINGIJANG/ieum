@@ -101,8 +101,15 @@
   .mode-switch { justify-self: center; margin-top: 1.5px; }   /* 모양은 components/ui/mode-switch.jsx. 위로 1.5px 나온 블럭이 잘리지 않게 */
   /* 모드 화면 전환 (App.jsx): 이전 모드 요소는 닫힘(흐려지며 살짝 내려감), 다음 모드 요소는 열림. 0.3초, 모드 전환 블럭과 같은 곡선.
      번역 모드는 아직 내용이 없어 맨 위 전환만 보이는 빈 화면 */
-  body.mode-anim .app > [data-pane] { transition: opacity .3s cubic-bezier(.3,.7,.2,1), transform .3s cubic-bezier(.3,.7,.2,1); }
-  .app > [data-pane][data-state="off"] { opacity: 0 !important; transform: translateY(12px) scale(.98) !important; pointer-events: none; }
+  /*  화면 전체(안의 카메라·SOS 팝업까지)가 똑같이 12px 내려가며 흐려졌다가 그대로 올라옴 (화면을 내렸다 다시 올리는 느낌)
+      .hero 는 transform 을 쓰면 안의 팝업(휴대폰 시트는 fixed, 컴퓨터는 absolute) 자리 기준이 바뀌어 튀므로 margin 으로 내리고,
+      팝업은 같은 12px 를 따로 translate (흐려짐은 .hero 의 opacity 를 그대로 따라감) */
+  body.mode-anim .app > [data-pane], body.mode-anim #panel, body.mode-anim #sosPanel {
+    transition: opacity .3s cubic-bezier(.3,.7,.2,1), margin-top .3s cubic-bezier(.3,.7,.2,1), translate .3s cubic-bezier(.3,.7,.2,1);
+  }
+  .app > [data-pane][data-state="off"] { opacity: 0 !important; pointer-events: none; }
+  .hero[data-state="off"] { margin-top: 12px; }
+  .results[data-state="off"], .hero[data-state="off"] #panel, .hero[data-state="off"] #sosPanel { translate: 0 12px; }
   .app > [data-pane][data-state="gone"] { display: none !important; }
   .results[data-risen] { animation: none !important; }   /* 답변이 한 번 올라온 뒤에는 올라오는 애니메이션을 뗌 (모드 전환으로 다시 보일 때 또 올라오지 않고 위 전환만) */
   .hero h1 { margin: 0; font-size: clamp(2.4rem, 8vw, 3.2rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
