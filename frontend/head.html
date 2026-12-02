@@ -1,12 +1,4 @@
-<link rel="icon" type="image/svg+xml" href="./favicon.svg" id="favSvg">   <!-- 탭: 바탕 없는 '이음' (다크 모드는 흰 글자) -->
-<link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" id="favPng">
-<script>
-  // 사파리는 다크 모드에 따라 아이콘 색을 바꾸지 않음 → 흰 바탕에 '이음' 아이콘 하나만
-  if (/^((?!chrome|chromium|crios|fxios|edg|android).)*safari/i.test(navigator.userAgent)) {
-    document.getElementById("favSvg").remove();
-    const l = document.getElementById("favPng"); l.removeAttribute("sizes"); l.href = "./favicon-safari.png";
-  }
-</script>
+<link rel="icon" type="image/png" href="./favicon-32.png">   <!-- 탭: 흰 바탕에 '이음' (모든 브라우저) -->
 <link rel="apple-touch-icon" href="./favicon-180.png">
 <link rel="manifest" href="./manifest.webmanifest">   <!-- 홈 화면에 추가하면 앱처럼 열림 (화면은 그대로) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
