@@ -105,6 +105,25 @@ export default function App() {
 
   // SOS 팝업이 떠 있는 동안은 질문 보내기·마이크를 막음 (SOS 는 SOS 버튼으로만 닫힘)
   const sosOpen = () => !!window.__sos?.isOpen?.();
+  // 모드 화면 전환: 이전 모드의 요소(data-pane)는 0.3초 동안 닫히고(흐려지며 살짝 내려감) 다음 모드의 요소는 0.3초 동안 열림.
+  //  곡선은 모드 전환 블럭과 같음. 도중에 다시 바꾸면 지금 상태에서 그대로 반대로 (CSS 전환이라 이어서 되돌아감)
+  //  다 닫힌 요소는 자리도 비움(display: none) → 다시 열 때는 자리를 먼저 돌려놓고 열림
+  const paneTimer = useRef(0);
+  useLayoutEffect(() => {
+    const panes = [...document.querySelectorAll(".app > [data-pane]")];
+    document.body.classList.add("mode-anim");
+    clearTimeout(paneTimer.current);
+    for (const el of panes) {
+      if (el.dataset.pane === mode) {
+        if (el.dataset.state === "gone") { el.dataset.state = "off"; el.getBoundingClientRect(); }   // 자리 돌려놓기 → 다음 줄에서 열림
+        delete el.dataset.state;
+      } else if (el.dataset.state !== "gone") el.dataset.state = "off";
+    }
+    paneTimer.current = setTimeout(() => {
+      for (const el of panes) if (el.dataset.pane !== mode) el.dataset.state = "gone";
+      document.body.classList.remove("mode-anim");
+    }, 320);
+  }, [mode]);
   useLayoutEffect(() => {
     document.body.dataset.mode = mode;
     if (mode === "translate") {
@@ -219,7 +238,7 @@ export default function App() {
       <main className="app">
         <ModeSwitch className="mode-switch" aria-label="모드" value={mode} onChange={setMode}
                     options={[{ value: "chat", label: "채팅" }, { value: "translate", label: "번역" }]} />
-        <section className="hero" aria-label="검색">
+        <section className="hero" aria-label="검색" data-pane="chat">
           <h1>이음</h1>
           <p className="notice">일부 단어의 수어 동작만 준비되어 있습니다.</p>
           {/* 입력창 + SOS 버튼: 둘을 합친 덩어리가 예전 입력창 폭(640px)이고 가운데 */}
@@ -267,7 +286,8 @@ export default function App() {
           </div>
         </section>
 
-        <div className="results" id="results">
+        <div className="results" id="results" data-pane="chat"
+             onAnimationEnd={(e) => { if (e.target === e.currentTarget && e.animationName === "rise") e.currentTarget.dataset.risen = "1"; }}>
           <section className="stage-wrap" aria-label="수어 재생">
             <div className="stage" id="stage">
               <canvas id="av" aria-label="수어 아바타" />
