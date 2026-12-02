@@ -4,7 +4,7 @@
 //         카메라 팝업에서 단어 칸이 늘어날 때와 같은 움직임(0.5초, sign/app.js 의 ROLL). 다 내려온 순간 아바타 재생
 //  2줄: 입력창 + 오른쪽 아이콘 [↓ 보내기][마이크 또는 카메라] — 한글 → 수어는 마이크, 수어 → 한글은 카메라 (채팅 입력창과 같은 배치)
 //  ⇌ 는 누를 때마다 시계 방향으로 180도 돎 (버튼 상자는 그대로). 커튼이 열린 상태에서 ↓ 를 다시 누르면 지금 입력한 글로 다시 번역·재생
-//  아바타는 번역 탭 전용(평상복, models/avatar_casual.glb): 번역 탭을 처음 열 때 불러옴 (boot.js loadTranslateAvatar, App.jsx)
+//  아바타는 채팅 탭과 같은 것 하나를 함께 씀: 탭을 바꾸면 캔버스(#av)를 이 무대로 옮김 (App.jsx)
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
@@ -160,7 +160,7 @@ export function TranslatePane(props) {
     loadPlayback(d, items.current);
     rollTo(true, () => {                                   // 다 내려온 순간 재생 (아바타가 아직이면 준비되는 대로)
       if (my !== seq.current) return;
-      if (window.avatar) play(); else addEventListener("translate-avatar-ready", () => { if (my === seq.current) play(); }, { once: true });
+      if (window.avatar) play(); else addEventListener("avatar-ready", () => { if (my === seq.current) play(); }, { once: true });
     });
   }
   // 입력하다 잠시 멈추면 번역을 미리 받아 둠 → 화살표를 누르는 순간 바로 내려감
@@ -257,7 +257,7 @@ export function TranslatePane(props) {
         <div className="tshow">
           {/* 한글 → 수어: 아바타·수어 단어·다시 보기 (아바타 그림판은 늘 남겨 둠: 숨기기만) */}
           <div className="tsign" hidden={shownFrom !== "ko"}>
-            <div className="stage tstage"><canvas className="tav" aria-label="수어 아바타 (번역)" /></div>
+            <div className="stage tstage" />
             <Glosses items={its} olRef={olRef} id={null} />
             <Button className="treplay" onClick={() => { if (data) { loadPlayback(data, items.current); play(); } }}>다시 보기</Button>
           </div>
