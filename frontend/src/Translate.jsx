@@ -1,22 +1,22 @@
 // 번역 모드 화면 (지금은 구성만, 기능은 아직): 맨 위 모드 전환 아래 상자 하나
 //  1줄: 왼쪽 언어 | 가운데 ⇄ 버튼 | 오른쪽 언어 — ⇄ 를 누르면 두 언어가 0.3초 동안 서로 자리를 바꿈 (모드 전환과 같은 곡선)
-//  2줄: 입력창 + 오른쪽 아이콘 — 한국어 → 한국어 수어는 마이크, 한국어 수어 → 한국어는 카메라
+//  2줄: 입력창 + 오른쪽 아이콘 — 한글 → 수어는 마이크, 수어 → 한글은 카메라
 import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CameraIcon, MicIcon } from "./icons.jsx";
 
-const LANG = { ko: "한국어", ksl: "한국어 수어" };
+const LANG = { ko: "한글", ksl: "수어" };
 const EASE = "cubic-bezier(.3,.7,.2,1)";
 
 const SwapIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4" />
+    <path d="M4 9.5h16l-5-5M20 14.5H4l5 5" />   {/* ⇌ 반쪽 화살표 둘: 위는 오른쪽(날개 위), 아래는 왼쪽(날개 아래) */}
   </svg>
 );
 
 export function TranslatePane(props) {
-  const [from, setFrom] = useState("ko");                 // 왼쪽(입력) 언어: ko 한국어 → ksl 한국어 수어, 또는 반대
+  const [from, setFrom] = useState("ko");                 // 왼쪽(입력) 언어: ko 한글 → ksl 수어, 또는 반대
   const order = from === "ko" ? ["ko", "ksl"] : ["ksl", "ko"];
   const label = useRef({}), before = useRef(null);
   const swap = () => {
