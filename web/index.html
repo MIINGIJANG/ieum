@@ -17,7 +17,8 @@
   // 첫 화면은 스크롤이 잠겨 있어 입력창이 화면 위로 밀린 채 멈춤 → 항상 맨 위에서 시작
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   //  단, 카메라·SOS 팝업이 떠 있는 동안은 건드리지 않음 (보던 화면이 갑자기 맨 위로 튕겨 올라가지 않게)
-  window.toTop = () => { const c = document.body?.classList; if (c && c.contains("landing") && !c.contains("sos-open") && !c.contains("sign-open")) window.scrollTo(0, 0); };
+  //  번역 화면도 건드리지 않음 (휴대폰에서 내리면 주소창이 접히며 resize 가 와서 맨 위로 튕겨 올라가던 문제)
+  window.toTop = () => { const c = document.body?.classList; if (c && c.contains("landing") && document.body.dataset.mode !== "translate" && !c.contains("sos-open") && !c.contains("sign-open")) window.scrollTo(0, 0); };
   addEventListener("pageshow", toTop); addEventListener("load", toTop); addEventListener("resize", toTop);
   // 화면에서 난 오류·첫 로딩 시간을 서버에 건수로만 남김 (실제 기기에서 무엇이 실패하는지 알기 위함, GET /client/status).
   //  위치·질문 내용은 보내지 않음. 권한 거절(사용자의 선택)은 오류가 아니므로 뺌. 한 화면에서 10번까지만
