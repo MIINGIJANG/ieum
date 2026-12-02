@@ -112,6 +112,24 @@
   /* 질문 영역(안의 카메라·SOS 팝업 포함)은 늘 답변 영역(아바타)보다 위 층. 전환 중 반투명해지면 한 층으로 묶이는데,
      그때 뒤에 오는 답변 영역이 위로 올라와 팝업 사이로 아바타가 비치지 않게 (격자 칸이라 position 없이 z-index 가 먹음) */
   .app > .hero { z-index: 1; }
+  /* 두 모드 화면은 같은 칸(2번째 줄)에 겹쳐 둠 → 전환하는 동안 닫히는 화면과 열리는 화면이 같은 자리에서 바뀜 (한쪽이 아래에서 튀어 오르지 않게) */
+  .app > .mode-switch { grid-row: 1; }
+  .app > .hero, .app > .translate { grid-row: 2; grid-column: 1; }
+  .app > .results { grid-row: 3; }
+  .translate[data-state="off"] { translate: 0 12px; }
+
+  /* ---------- 번역 모드 화면 (Translate.jsx) ----------
+     큰 상자(상자색) 안에 두 줄(배경색): 언어 ⇄ 언어 / 입력창 + 마이크·카메라. 폭은 채팅 입력창 줄과 같음 */
+  .translate { z-index: 2; align-self: start; justify-self: center; width: min(100%, 640px); display: grid; gap: 12px; padding: 12px;
+               border-radius: 14px; background: var(--secondary); }
+  .translate .langs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 4px;
+                      border-radius: 999px; background: var(--background); min-height: 56px; }
+  .translate .lang { text-align: center; font-weight: 500; font-size: 1rem; white-space: nowrap; }
+  .translate .swap { width: 64px; height: 40px; padding: 0; transition: background-color .15s, rotate .3s cubic-bezier(.3,.7,.2,1); }
+  .translate .swap svg { width: 22px; height: 22px; }
+  .translate .tquery { position: relative; }
+  .translate .ttool { position: absolute; right: 12px; top: 50%; margin-top: -20px; animation: tfade .3s cubic-bezier(.3,.7,.2,1); }
+  @keyframes tfade { from { opacity: 0; } to { opacity: 1; } }
   .results[data-state="off"], .hero[data-state="off"] #panel, .hero[data-state="off"] #sosPanel { translate: 0 12px; }
   .app > [data-pane][data-state="gone"] { display: none !important; }
   .results[data-risen] { animation: none !important; }   /* 답변이 한 번 올라온 뒤에는 올라오는 애니메이션을 뗌 (모드 전환으로 다시 보일 때 또 올라오지 않고 위 전환만) */
