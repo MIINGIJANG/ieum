@@ -141,3 +141,10 @@
   body:has(#qrow) .sheet-grab::before { content: ""; position: absolute; top: 10px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: var(--ink); opacity: .3; }
 }
 
+/* 번역 화면 안에 넣은 카메라 입력 (app.js embed): 떠 있는 팝업이 아니라 번역 상자의 일부로. 단어를 고르면 질문 칸 대신 입력창에 문장 */
+#panel.embedded, body:has(#qrow) #panel.embedded { position: static !important; top: auto !important; bottom: auto !important; left: auto !important; right: auto !important; width: auto; padding: 4px 0 0; background: transparent; border-radius: 0; box-shadow: none; z-index: auto;
+                  transform: none !important; opacity: 1 !important; max-height: none !important; height: auto !important; overflow: visible !important;
+                  width: auto !important; padding: 4px 0 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+#panel.embedded > .sheet-grab, #panel.embedded #suggest { display: none !important; }
+#panel.embedded .cam, #panel.embedded .box { background: var(--box); }
+

@@ -291,6 +291,7 @@ domainReady.then(() => { examples = [...new Set([...examples, ...((domain && dom
 /** 고른 낱말로 질문 블럭: 비슷한 질문 + 맨 뒤에 고른 낱말을 이어 붙인 블럭 (항상 있음) */
 function suggest(ch) {
   const picked = items.map((it, i) => [it.sel, word(ch[i])]).filter(([s]) => s).sort((a, b) => a[0] - b[0]).map(([, w]) => w);
+  if (embedPick) { embedPick(picked); return; }          // 번역 화면 안에 넣었을 때: 질문 칸 대신 고른 낱말을 번역 화면에 알림
   const box = $("suggest");
   if (!picked.length) { rollTo(box, ""); return; }
   // 고른 낱말을 많이 담은 질문부터 (낱말마다 문서 말·활용형도 인정: 입다 → 착용·입는), 같으면 드문 말 점수 순
@@ -675,5 +676,30 @@ function measureNotice() {
 document.fonts?.ready.then(measureNotice);
 prepare().catch(() => {});   // 페이지를 열면 바로 모델 준비 (카메라 권한은 팝업을 열 때 물음)
 sheetDrag($("panel"), pop, popRender, () => popTo(true), closePanel);   // 휴대폰 시트: 손잡이를 끌어내리면 닫힘
-window.__sign = { opts, items, renderWords, draw, place: placePanel, springScroll, closePanel, isSheet, sheetRender, sheetDrag, hideOffscreen, isOpen: () => panelOpen, whenClosed, docWords: (ws) => docWords(ws, domain), rec, addItem,
+// ---------- 번역 화면(수어 → 한글) 안에 넣기 ----------
+//  카메라 팝업(#panel: 안내 문구·카메라 칸·단어 칸)을 그대로 번역 상자 안(host)으로 옮겨 씀 (모양·인식·단어 칸 움직임 모두 같음).
+//  다른 점: 단어를 고르면 질문 칸 대신 onPick(고른 낱말들) 으로 알림. 팝업처럼 떠오르지 않고 번역 상자의 커튼이 내려감
+let embedPick = null, embedHome = null;
+function embed(host, onPick) {
+  const p = $("panel");
+  if (panelOpen && !embedPick) closePanel();             // 채팅 쪽 카메라 팝업이 떠 있으면 닫음
+  embedHome ??= { parent: p.parentNode, next: p.nextSibling };
+  p.getAnimations().forEach((a) => a.cancel());
+  p.style.transform = p.style.opacity = p.style.top = p.style.left = p.style.width = p.style.pointerEvents = "";
+  p.classList.add("embedded"); host.append(p); p.hidden = false;
+  embedPick = onPick;
+  resetWords(); presizeCam();
+  fitCam({ width: host.clientWidth + 24 }, p, true);     // 카메라 칸 폭 = 번역 상자 안쪽 폭 (높이는 비율로 미리 → 커튼을 그만큼 내림)
+  measureNotice();
+}
+function embedStart() { panelOpen = true; return startCamera(); }   // 커튼이 다 내려온 뒤에 카메라를 켬
+function unembed() {
+  if (!embedPick && !$("panel").classList.contains("embedded")) return;
+  stopCamera(); panelOpen = false; embedPick = null;
+  const p = $("panel");
+  p.classList.remove("embedded"); p.hidden = true;
+  if (embedHome) embedHome.parent.insertBefore(p, embedHome.next);
+  resetWords();
+}
+window.__sign = { embed, embedStart, unembed, opts, items, renderWords, draw, place: placePanel, springScroll, closePanel, isSheet, sheetRender, sheetDrag, hideOffscreen, isOpen: () => panelOpen, whenClosed, docWords: (ws) => docWords(ws, domain), rec, addItem,
   classify: (f) => classify(rec, f, opts, domainIdx, protos) };

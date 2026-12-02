@@ -90,6 +90,8 @@ export function TranslatePane(props) {
   const [turns, setTurns] = useState(0);                  // ↓ 를 누른 횟수 (홀수면 커튼이 열린 상태)
   const [spins, setSpins] = useState(0);                  // ⇌ 가 시계 방향으로 180도씩 돈 횟수
   const [data, setData] = useState(null);                 // 번역 결과 (/translate)
+  const [view, setView] = useState("speak");              // 수어 → 한글 커튼 안: cam(카메라 수어 입력) · speak(스피커)
+  const camHost = useRef(null), composeSeq = useRef(0);
   const order = from === "ko" ? ["ko", "ksl"] : ["ksl", "ko"];
   const label = useRef({}), before = useRef(null);
   const qRef = useRef(null), curtain = useRef(null), olRef = useRef(null), roll = useRef(null), seq = useRef(0), timer = useRef(0);
@@ -136,8 +138,13 @@ export function TranslatePane(props) {
     if (!text) { qRef.current.focus(); return; }
     qRef.current.blur();                                   // 보낸 뒤에는 입력창 커서를 끔 (휴대폰은 키보드도 내려감)
     stopVoice();
-    if (from === "ksl") {                                  // 수어 → 한글 (글로 입력한 경우): 커튼에 스피커 하나. 누르면 소리로 읽어 줌
+    if (from === "ksl") {                                  // 수어 → 한글: 커튼에 스피커 하나. 누르면 소리로 읽어 줌
       tts.current.stop();
+      if (view === "cam" && open) {                        // 카메라로 고르던 중이면: 끝까지 올렸다가 스피커로 다시 내려옴
+        rollTo(false, () => { window.__sign?.unembed(); flushSync(() => setView("speak")); rollTo(true); });
+        return;
+      }
+      flushSync(() => setView("speak"));
       if (!open) setTurns((t) => t + 1);
       rollTo(true);
       return;
@@ -162,8 +169,32 @@ export function TranslatePane(props) {
     if (from === "ko" && t) timer.current = setTimeout(() => translateText(t).catch(() => {}), 400);
   };
 
+  // 카메라(수어 → 한글): 카메라 칸 크기를 미리 맞춰 그만큼 커튼을 내리고, 다 내려오면 카메라를 켬. 인식·단어 칸은 카메라 팝업과 같음.
+  //  단어를 고르면 입력창에: 하나면 그 단어, 둘 이상이면 고른 단어로 만든 가장 자연스러운 문장 (/compose). 고르고 빼면 늘 새로 만듦
+  function openCam() {
+    if (from !== "ksl" || !window.__sign?.embed) return;
+    tts.current.stop(); stopVoice();
+    const go = () => {
+      flushSync(() => setView("cam"));
+      window.__sign.embed(camHost.current, onPick);
+      if (!open) setTurns((t) => t + 1);
+      rollTo(true, () => window.__sign.embedStart());
+    };
+    if (open && view !== "cam") rollTo(false, go); else if (!open) go();
+  }
+  async function onPick(words) {
+    const my = ++composeSeq.current;
+    if (words.length < 2) { qRef.current.value = words[0] || ""; return; }
+    try {
+      const r = await fetch("/compose", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ words }) });
+      const d = await r.json();
+      if (my === composeSeq.current) qRef.current.value = d.text || words.join(" ");
+    } catch { if (my === composeSeq.current) qRef.current.value = words.join(" "); }
+  }
+
   const swap = () => {
     tts.current.stop();
+    window.__sign?.unembed?.();
     qRef.current.value = "";                               // 언어를 바꾸면 입력창도 비움
     before.current = Object.fromEntries(Object.entries(label.current).map(([k, el]) => [k, el?.getBoundingClientRect().left]));
     stopVoice();
@@ -205,7 +236,7 @@ export function TranslatePane(props) {
           {from === "ko"
             ? <Button key="mic" ref={mic} variant="ghost" size="icon" className="tswapin tmic" aria-label="음성으로 질문하기" hidden={!SR}
                       onClick={() => voice.current?.listen()}><MicIcon /></Button>
-            : <Button key="cam" variant="ghost" size="icon" className="tswapin" aria-label="카메라로 수어 입력"><CameraIcon /></Button>}
+            : <Button key="cam" variant="ghost" size="icon" className="tswapin" aria-label="카메라로 수어 입력" onClick={openCam}><CameraIcon /></Button>}
         </div>
       </form>
       {/* 커튼: 입력창 아래, 같은 상자 안. 처음엔 접혀 있음 (높이 0) */}
@@ -218,7 +249,8 @@ export function TranslatePane(props) {
             <Button className="treplay" onClick={() => { if (data) { loadPlayback(data, items.current); play(); } }}>다시 보기</Button>
           </div>
           {/* 수어 → 한글: 큰 스피커. 누르면 입력창 글을 소리로 (말하는 동안 주황, 말하는 중에 누르면 처음부터) */}
-          <div className="tspeak" hidden={from !== "ksl"}>
+          <div className="tcam" ref={camHost} hidden={from !== "ksl" || view !== "cam"} />   {/* 카메라 수어 입력 (sign/app.js 의 팝업을 옮겨 옴) */}
+          <div className="tspeak" hidden={from !== "ksl" || view !== "speak"}>
             <Button variant="secondary" className={`tspeaker${speaking ? " on" : ""}`} aria-label={speaking ? "처음부터 다시 듣기" : "소리로 듣기"}
                     onClick={() => tts.current.speak(qRef.current.value.trim())}><SpeakerIcon /></Button>
           </div>
