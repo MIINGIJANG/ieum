@@ -446,7 +446,7 @@ function fitCam(fr, p = $("panel"), fill = false) {
   p.style.setProperty("--cam", `${cam}px`);
   return cam;
 }
-addEventListener("resize", () => { if (!$("panel").hidden) placePanel(); });
+addEventListener("resize", () => { if (!$("panel").hidden && !embedPick) placePanel(); });   // 번역 화면 안(embed)은 번역 상자가 폭을 정함: 휴대폰 주소창이 접히며 생기는 resize 로 시트 크기로 바뀌어 화면이 튀지 않게
 // 나오고 들어가는 점: 카메라 버튼 바로 아래, 입력창 아랫면 (팝업이 입력창 안으로 겹쳐 들어가지 않게)
 function popOrigin() {
   const p = $("panel"), f = $("form").getBoundingClientRect(), b = $("camBtn").getBoundingClientRect();
