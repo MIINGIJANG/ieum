@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { ModeSwitch } from "@/components/ui/mode-switch";
-import { CameraIcon, MicIcon } from "./icons.jsx";
+import { ArrowIcon, CameraIcon, MicIcon } from "./icons.jsx";
 import { TranslatePane } from "./Translate.jsx";
 
 const $ = (id) => document.getElementById(id);
@@ -75,9 +75,6 @@ function Boot({ show, progress }) {
   );
 }
 
-const ArrowIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4.6v14.6M5.6 12.8l6.4 6.4 6.4-6.4" /></svg>
-);
 export default function App() {
   const [booting, setBooting] = useState(true);
   const [bootProgress, setBootProgress] = useState(0);   // 첫 로딩 막대 (0~100)
