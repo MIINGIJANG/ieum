@@ -1,6 +1,6 @@
 // 번역 모드 화면: 맨 위 모드 전환 아래 상자 하나
 //  1줄: 왼쪽 언어 | 가운데 ⇌ 버튼 | 오른쪽 언어 — ⇌ 를 누르면 두 언어가 0.3초 동안 서로 자리를 바꿈 (모드 전환과 같은 곡선)
-//  (커튼) 한글 → 수어에서 ↓ 를 누르면 입력창이 아래로 스르륵 내려가며 그 자리에 아바타·수어 단어·다시 보기가 보임.
+//  (커튼) 한글 → 수어에서 ↓ 를 누르면 입력창 아래로 같은 상자가 스르륵 늘어나며 아바타·수어 단어·다시 보기가 보임.
 //         카메라 팝업에서 단어 칸이 늘어날 때와 같은 움직임(0.5초, sign/app.js 의 ROLL). 다 내려온 순간 아바타 재생
 //  2줄: 입력창 + 오른쪽 아이콘 [↓ 보내기][마이크 또는 카메라] — 한글 → 수어는 마이크, 수어 → 한글은 카메라 (채팅 입력창과 같은 배치)
 //  ⇌ 는 누를 때마다 시계 방향으로 180도 돎 (버튼 상자는 그대로). 커튼이 열린 상태에서 ↓ 를 다시 누르면 지금 입력한 글로 다시 번역·재생
@@ -106,14 +106,7 @@ export function TranslatePane(props) {
                 ><span className="tspin" style={{ rotate: `${spins * 180}deg` }}><SwapIcon /></span></Button>
         {Lang(order[1])}
       </div>
-      {/* 커튼: 처음엔 접혀 있음. 안쪽 위 12px 은 위 줄과의 틈 (접혀 있을 때는 높이 0 이라 자리가 전혀 없음) */}
-      <div className="tcurtain" ref={curtain} hidden>
-        <div className="tshow">
-          <div className="tslot" />
-          <Glosses items={its} olRef={olRef} id={null} />
-          <Button className="treplay" onClick={() => { if (data) { loadPlayback(data, items.current); play(); } }}>다시 보기</Button>
-        </div>
-      </div>
+      <div className="tbox">   {/* 입력창 + 커튼(아바타·단어)을 한 상자에: 커튼이 내려가면 상자가 아래로 늘어남 */}
       <form className="tquery" onSubmit={(e) => { e.preventDefault(); send(); }}>
         <Input ref={qRef} className="bg-background pr-[88px]" placeholder="번역할 내용을 입력하세요" aria-label="번역할 내용" autoComplete="off"
                onInput={prefetch} />
@@ -125,6 +118,15 @@ export function TranslatePane(props) {
                   aria-label={from === "ko" ? "음성으로 입력" : "카메라로 수어 입력"}>{from === "ko" ? <MicIcon /> : <CameraIcon />}</Button>
         </div>
       </form>
+      {/* 커튼: 입력창 아래, 같은 상자 안. 처음엔 접혀 있음 (높이 0) */}
+      <div className="tcurtain" ref={curtain} hidden>
+        <div className="tshow">
+          <div className="tslot" />
+          <Glosses items={its} olRef={olRef} id={null} />
+          <Button className="treplay" onClick={() => { if (data) { loadPlayback(data, items.current); play(); } }}>다시 보기</Button>
+        </div>
+      </div>
+      </div>
     </section>
   );
 }
