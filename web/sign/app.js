@@ -524,7 +524,7 @@ function sheetRender(el, st) {
 //  흐릿하게 걸쳐 보이지 않게. 화면 안에 조금이라도 있으면 그대로 보임 → 사라졌다 나타나는 것이 보이지 않음 (흐려지는 효과 없이 그 순간 바로)
 function hideOffscreen() {
   const on = isSheet() && document.body.matches(".sign-open, .sos-open");
-  for (const el of document.querySelectorAll(".hero > h1, .hero > .notice")) {
+  for (const el of document.querySelectorAll(".hero > h1, .hero > .notice, .mode-switch")) {
     const hide = on && el.getBoundingClientRect().bottom <= 0;
     if ((el.style.visibility === "hidden") !== hide) el.style.visibility = hide ? "hidden" : "";
   }

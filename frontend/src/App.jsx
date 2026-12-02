@@ -13,6 +13,7 @@ import { SR, fitPlaceholder, makeVoice, touch } from "./voice.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
+import { ModeSwitch } from "@/components/ui/mode-switch";
 
 const $ = (id) => document.getElementById(id);
 let answersDone;                                // 예시 질문 답 미리 받기가 끝나면 null (그 뒤로 새로 보이는 예시는 그때그때 받음)
@@ -88,6 +89,8 @@ export default function App() {
   const [examples, setExamples] = useState(() => visibleExamples());
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(false);
+  // 모드: 채팅(지금의 산업안전 질문) · 번역(말·글 ↔ 수어, 아직 내용 없음). body 의 data-mode 로도 알림
+  const [mode, setMode] = useState("chat");
   const qRef = useRef(null), olRef = useRef(null), voice = useRef(null);
   const items = useRef([]);
   if (data && data.mode !== "none" && items.current.data !== data) { items.current = buildItems(data); items.current.data = data; }
@@ -102,6 +105,16 @@ export default function App() {
 
   // SOS 팝업이 떠 있는 동안은 질문 보내기·마이크를 막음 (SOS 는 SOS 버튼으로만 닫힘)
   const sosOpen = () => !!window.__sos?.isOpen?.();
+  useLayoutEffect(() => {
+    document.body.dataset.mode = mode;
+    if (mode === "translate") {
+      // 번역 모드(아직 빈 화면)로 가면 채팅 쪽에서 켜 둔 것들을 끔: 마이크 듣기, 카메라 팝업, SOS 팝업, 수어 재생
+      if (voice.current?.isListening()) voice.current.endListening();
+      if (window.__sign?.isOpen?.()) window.__sign.closePanel();
+      if (sosOpen()) $("sosBtn").click();                       // SOS 는 버튼으로 닫힘 (sos.js)
+      stop();
+    } else dispatchEvent(new Event("resize"));                   // 숨겨 둔 동안 못 잰 폭(단어 블록 줄 맞추기·안내 문구 크기)을 다시
+  }, [mode]);
 
   async function run() {
     const q = qRef.current.value.trim();
@@ -204,6 +217,8 @@ export default function App() {
     <>
       <Boot show={booting} progress={bootProgress} />
       <main className="app">
+        <ModeSwitch className="mode-switch" aria-label="모드" value={mode} onChange={setMode}
+                    options={[{ value: "chat", label: "채팅" }, { value: "translate", label: "번역" }]} />
         <section className="hero" aria-label="검색">
           <h1>이음</h1>
           <p className="notice">일부 단어의 수어 동작만 준비되어 있습니다.</p>
