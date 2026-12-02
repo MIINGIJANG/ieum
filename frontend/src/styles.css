@@ -175,6 +175,7 @@
   .tquery.speaking .tmirror { display: flex; }
   .tquery.speaking input { color: transparent; }
   .translate .tsign { display: grid; justify-items: center; gap: 12px; width: 100%; }
+  .translate .tcam { width: 100%; }
   .translate .tspeak { display: grid; place-items: center; padding: 8px 0 4px; }
   .translate .tspeaker { width: 96px; height: 96px; padding: 0; border-radius: 999px; color: var(--foreground); }
   .translate .tspeaker svg { width: 48px; height: 48px; }
