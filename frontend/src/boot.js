@@ -51,7 +51,8 @@ const load = (path) => import(/* @vite-ignore */ new URL(path, document.baseURI)
 async function loadAvatar(canvas, stage) {
   const { SignAvatar } = await load("./avatar.js");
   const pick = new URLSearchParams(location.search).get("avatar");
-  const order = pick === "vrm" ? ["./models/avatar.vrm"] : [pick ? `./models/${pick}.glb` : "./models/avatar.glb", "./models/avatar.vrm"];
+  // 채팅 탭도 번역 탭과 같은 평상복 아바타 (avatar_casual.glb). 안 되면 작업복(avatar.glb) → VRM
+  const order = pick === "vrm" ? ["./models/avatar.vrm"] : [pick ? `./models/${pick}.glb` : "./models/avatar_casual.glb", "./models/avatar.glb", "./models/avatar.vrm"];
   window.avatarErrors = [];
   outer: for (const url of order) {
     for (let i = 0; i < 2; i++) {
