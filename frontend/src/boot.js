@@ -59,7 +59,7 @@ async function loadAvatar(canvas, stage) {
       const av = new SignAvatar(canvas);
       try {
         const a = await av.load(url);
-        window.__chatAvatar = a;                                    // 채팅 탭 아바타 (번역 탭은 따로: loadTranslateAvatar)
+        window.__chatAvatar = a;                                    // 채팅·번역 탭이 함께 씀 (캔버스를 탭 무대로 옮김, App.jsx)
         if (document.body.dataset.mode !== "translate") window.avatar = a;   // 재생은 window.avatar 로 (번역 탭이면 번역 아바타가 씀)
         console.info("3D 아바타:", url, (a._loadMs / 1000).toFixed(1) + "초");
         stage.classList.add("three");
@@ -76,18 +76,6 @@ async function loadAvatar(canvas, stage) {
   if (!window.__chatAvatar) window.dispatchEvent(new Event("avatar-failed"));
 }
 
-// 번역 탭 아바타: 채팅과 다른 옷(Rocketbox Male_Adult_02, 같은 뼈 구조라 같은 수어 동작). 번역 탭을 처음 열 때 한 번만 불러옴
-let tAvatar = null;
-export function loadTranslateAvatar(canvas, stage) {
-  tAvatar ??= (async () => {
-    const { SignAvatar } = await load("./avatar.js");
-    const a = await new SignAvatar(canvas).load("./models/avatar_casual.glb");
-    stage.classList.add("three");
-    return a;
-  })().catch((e) => { console.error("번역 탭 아바타 불러오기 실패", e); tAvatar = null; return null; });
-  return tAvatar;
-}
-
 // 예전 순서 그대로: 아바타 → 카메라 수어 입력(sign/app.js) → SOS(sos.js). 화면(DOM)이 그려진 뒤에 부름
 export function loadExternal(canvas, stage) {
   loadAvatar(canvas, stage).catch((e) => {
@@ -97,3 +85,4 @@ export function loadExternal(canvas, stage) {
   load("./sign/app.js").catch((e) => { console.error(e); window.dispatchEvent(new Event("sign-failed")); });
   load("./sos.js").catch((e) => console.error(e));
 }
+try { window.speechSynthesis?.getVoices(); } catch { /* 없음 */ }   // 한국어 음성 목록을 미리 불러 둠 (번역 탭 스피커를 처음 눌러도 바로)
