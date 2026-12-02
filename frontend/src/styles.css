@@ -28,7 +28,7 @@
     --ring: #000000;                 /* 키보드로 옮겼을 때 테두리 */
     --radius: 8px;                   /* 버튼·블록 모서리 */
     --block-gap: 20px;         /* 화면의 모든 박스·요소 사이 세로 간격 (하나로 통일) */
-    --mode-h: 45.6px;          /* 맨 위 모드 전환 높이 = 4 + 6 + 글자 25.6 + 6 + 4 (첫 화면 가운데 맞춤에 씀) */
+    --mode-h: 44.6px;          /* 맨 위 모드 전환이 차지하는 높이 = 위 여백 3 + 뒤 상자(8 + 글자 25.6 + 8) (첫 화면 가운데 맞춤에 씀) */
     --font: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
     color-scheme: light;
   }
@@ -98,7 +98,9 @@
   .hero { display: grid; gap: var(--block-gap); align-content: center; justify-items: center; }
   /* 첫 화면: 입력창이 화면 가운데에 오도록 (맨 위 모드 전환 높이 + 간격만큼 위아래로 같이 빼서, 전환이 생겨도 제목·입력창 자리 그대로) */
   body.landing .hero { min-height: calc(100svh - 68px - 2 * (var(--mode-h) + var(--block-gap))); }
-  .mode-switch { justify-self: center; }   /* 모양은 components/ui/mode-switch.jsx */
+  .mode-switch { justify-self: center; margin-top: 3px; }   /* 모양은 components/ui/mode-switch.jsx. 위로 3px 나온 블럭이 잘리지 않게 */
+  /* 번역 모드: 아직 내용이 없어 맨 위 전환만 보이는 빈 화면 */
+  body[data-mode="translate"] .app > :not(.mode-switch) { display: none !important; }
   .hero h1 { margin: 0; font-size: clamp(2.4rem, 8vw, 3.2rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
   body.result .hero h1 { display: none; }
   .notice { display: none; margin: 0; font-size: .88rem; line-height: 1; color: var(--muted-foreground); }

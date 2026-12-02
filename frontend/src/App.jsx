@@ -91,7 +91,6 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   // 모드: 채팅(지금의 산업안전 질문) · 번역(말·글 ↔ 수어, 아직 내용 없음). body 의 data-mode 로도 알림
   const [mode, setMode] = useState("chat");
-  useLayoutEffect(() => { document.body.dataset.mode = mode; }, [mode]);
   const qRef = useRef(null), olRef = useRef(null), voice = useRef(null);
   const items = useRef([]);
   if (data && data.mode !== "none" && items.current.data !== data) { items.current = buildItems(data); items.current.data = data; }
@@ -106,6 +105,16 @@ export default function App() {
 
   // SOS 팝업이 떠 있는 동안은 질문 보내기·마이크를 막음 (SOS 는 SOS 버튼으로만 닫힘)
   const sosOpen = () => !!window.__sos?.isOpen?.();
+  useLayoutEffect(() => {
+    document.body.dataset.mode = mode;
+    if (mode === "translate") {
+      // 번역 모드(아직 빈 화면)로 가면 채팅 쪽에서 켜 둔 것들을 끔: 마이크 듣기, 카메라 팝업, SOS 팝업, 수어 재생
+      if (voice.current?.isListening()) voice.current.endListening();
+      if (window.__sign?.isOpen?.()) window.__sign.closePanel();
+      if (sosOpen()) $("sosBtn").click();                       // SOS 는 버튼으로 닫힘 (sos.js)
+      stop();
+    } else dispatchEvent(new Event("resize"));                   // 숨겨 둔 동안 못 잰 폭(단어 블록 줄 맞추기·안내 문구 크기)을 다시
+  }, [mode]);
 
   async function run() {
     const q = qRef.current.value.trim();
