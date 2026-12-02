@@ -191,7 +191,7 @@ async function startCamera(pre = null) {   // pre: 팝업을 열기 전에 권�
     raf = requestAnimationFrame(loop);
   } catch (e) {
     console.error(e);
-    if (panelOpen) closePanel();
+    if (panelOpen && !embedPick) closePanel();
   } finally { starting = false; }
 }
 // 카메라 칸 비율 = 실제 카메라 영상 비율 (휴대폰은 세로 영상이라 칸이 세로로 길어짐 → 좌우 검은 띠 없음).
@@ -635,7 +635,7 @@ $("camBtn").onclick = async () => {
 // 팝업이 떠 있을 때 팝업 밖을 누르면 그 순간 팝업이 닫히기 시작함.
 //  누른 곳이 버튼(예시 질문 등)이면 그 버튼도 그 순간 그대로 눌림 (예시 질문이 바로 입력창에 들어감), 빈 배경이면 닫기만
 document.addEventListener("click", (e) => {
-  if (!panelOpen || $("panel").contains(e.target) || $("camBtn").contains(e.target) || e.target.closest?.(".mode-switch")) return;   // 모드 전환은 닫지 않음 (화면째 내려갔다 그대로 돌아옴)
+  if (!panelOpen || embedPick || $("panel").contains(e.target) || $("camBtn").contains(e.target) || e.target.closest?.(".mode-switch")) return;   // 번역 화면 안에 넣었을 때는 밖을 눌러도 닫지 않음 (번역 화면이 닫음)   // 모드 전환은 닫지 않음 (화면째 내려갔다 그대로 돌아옴)
   closePanel();
   if (!e.target.closest?.("button, a, [role=button]")) { e.preventDefault(); e.stopPropagation(); }
 }, true);
