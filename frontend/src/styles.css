@@ -237,7 +237,7 @@
   /* 첫 로딩 화면: 아바타·출처 이미지·번역 모델을 모두 준비한 뒤 사라짐 (사용 중에는 기다림 없음) */
   /* 팀원 이름: 페이지 길이와 상관없이 늘 화면 맨 아래 가운데 (내용이 가리지 않게 페이지 아래 여백 확보) */
   .team { position: fixed; left: 0; right: 0; bottom: calc(12px + env(safe-area-inset-bottom)); text-align: center; pointer-events: none;
-          font-size: .8125rem; color: var(--muted-foreground); white-space: pre; }
+          font-size: .8125rem; color: var(--secondary); white-space: pre; }   /* 박스 색 */
   body { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
   .boot { position: fixed; inset: 0; z-index: 1000; background: var(--background); }
   /* 제목 '이음'은 첫 화면 제목과 같은 글꼴·크기·위치 (위치는 JS 가 첫 화면 제목에 맞춤) → 로딩이 끝나도 제목이 안 움직임 */
