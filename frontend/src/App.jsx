@@ -5,7 +5,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { answers, fetchExamples, fetchWords, preloadPages, prefetchAnswer, query, warmServer } from "./api.js";
-import { bootSteps, loadExternal, offlinePrecache, signals } from "./boot.js";
+import { bootSteps, loadExternal, loadTranslateAvatar, offlinePrecache, signals } from "./boot.js";
 import { SHOW, currentShown, markAsked, setPool, visibleExamples } from "./examples.js";
 import { state as player, loadPlayback, play, stop } from "./player.js";
 import { Answer, Controls, Glosses, Sources, buildItems } from "./Results.jsx";
@@ -113,16 +113,13 @@ export default function App() {
   useLayoutEffect(() => {
     document.body.dataset.mode = mode;
     // 화면을 잠깐 내려 두는 것처럼: 채팅 쪽 상태(카메라·SOS 팝업, 답변 등)는 건드리지 않고 그대로 두었다가 돌아오면 그대로 보임
-    // 아바타는 하나뿐: 번역 모드에서는 채팅 화면의 아바타(#stage)를 번역 상자의 자리(.tslot)로 옮기고, 돌아오면 제자리로.
-    //  채팅 쪽 빈자리에는 같은 크기의 자리 표시를 둠 (닫히는 동안 아래 내용이 당겨 올라오지 않게). 재생은 멈추고 그 모드의 답으로 바꿈
+    // 아바타는 탭마다 따로: 채팅은 작업복 아바타, 번역은 평상복 아바타(처음 번역 탭을 열 때 불러옴). 재생은 window.avatar 로
     stop();
-    const st = $("stage"), slot = document.querySelector(".translate .tslot");
-    if (st && slot) {
-      if (mode === "translate" && st.parentElement !== slot) {
-        const ph = document.createElement("div"); ph.id = "stagePh"; ph.className = "stage"; st.before(ph);
-        slot.append(st);
-      } else if (mode === "chat" && $("stagePh")) $("stagePh").replaceWith(st);
-    }
+    if (mode === "translate") {
+      window.avatar = null;
+      loadTranslateAvatar(document.querySelector(".translate .tav"), document.querySelector(".translate .tstage"))
+        .then((a) => { if (document.body.dataset.mode === "translate" && a) { window.avatar = a; dispatchEvent(new Event("translate-avatar-ready")); } });
+    } else window.avatar = window.__chatAvatar || null;
     if (mode === "chat") { if (data && data.mode !== "none") loadPlayback(data, items.current); else loadPlayback(null, []); }
     // 다시 보일 때: 숨겨 둔 동안 못 잰 폭(단어 블록 줄 맞추기·안내 문구 크기)만 바로 다시 잼.
     //  팝업 자리는 여기서 재지 않음 (아직 12px 내려간 상태라 그 자리에 붙었다가 끝에 튐) → 다 올라온 뒤 finish 에서

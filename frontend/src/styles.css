@@ -131,8 +131,8 @@
   .translate .tquery { position: relative; }   /* 줄 사이 12px 은 margin 으로 (커튼이 접혀 있을 때 자리가 전혀 없게) */
   /* 커튼: 언어 줄과 입력창 사이. 안쪽 위 12px 틈 + 배경색 칸(모서리 직각: 세 줄이 알약 하나를 가른 모양) 안에 아바타·단어·다시 보기 */
   .translate .tshow { padding: 4px 12px 20px; display: grid; justify-items: center; gap: 12px; }
-  .translate .tslot { width: min(100%, 460px); aspect-ratio: 1.45; }   /* 아바타 자리: 채팅과 같은 크기 (#stage 를 옮겨 옴) */
-  .translate .tslot > .stage { width: 100%; }
+  .translate .tstage #av, .translate .tstage .tav { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .5s; }
+  .translate .tstage.three .tav { opacity: 1; }   /* 번역 탭 아바타: 채팅 아바타와 같은 크기·나타나기 */
   .translate .tspin { display: grid; place-items: center; transition: rotate .3s cubic-bezier(.3,.7,.2,1); }   /* ⇌ 가 시계 방향으로 180도씩 */
   body.landing[data-mode="translate"] { overflow: auto; }   /* 첫 화면 스크롤 잠금은 채팅 첫 화면에만 (커튼이 열리면 내려 볼 수 있게) */
   /* 두 줄은 알약 하나를 가로로 가른 모양: 서로 마주 보는 모서리(위 줄 아래쪽, 아래 줄 위쪽)는 직각 */
