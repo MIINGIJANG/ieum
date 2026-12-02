@@ -692,7 +692,15 @@ function embed(host, onPick) {
   fitCam({ width: host.clientWidth + 24 }, p, true);     // 카메라 칸 폭 = 번역 상자 안쪽 폭 (높이는 비율로 미리 → 커튼을 그만큼 내림)
   measureNotice();
 }
-function embedStart() { panelOpen = true; return startCamera(); }   // 커튼이 다 내려온 뒤에 카메라를 켬
+// 누르는 순간 카메라 권한부터 (채팅 카메라 버튼과 같음): 이미 허용했으면 "granted", 아니면 그 자리에서 물어 받은 카메라, 안 되면 null
+async function embedAsk() {
+  if (!(await cameraUsable())) return null;
+  let st = null;
+  try { st = (await navigator.permissions?.query({ name: "camera" }))?.state; } catch {}
+  if (st === "granted") return "granted";
+  try { return await navigator.mediaDevices.getUserMedia(VIDEO); } catch (e) { console.error(e); return null; }
+}
+function embedStart(pre = null) { panelOpen = true; return startCamera(pre); }   // 커튼이 다 내려온 뒤에 카메라를 켬 (pre: 권한을 물으며 이미 켠 카메라)
 function unembed() {
   if (!embedPick && !$("panel").classList.contains("embedded")) return;
   stopCamera(); panelOpen = false; embedPick = null;
@@ -701,5 +709,5 @@ function unembed() {
   if (embedHome) embedHome.parent.insertBefore(p, embedHome.next);
   resetWords();
 }
-window.__sign = { embed, embedStart, unembed, opts, items, renderWords, draw, place: placePanel, springScroll, closePanel, isSheet, sheetRender, sheetDrag, hideOffscreen, isOpen: () => panelOpen, whenClosed, docWords: (ws) => docWords(ws, domain), rec, addItem,
+window.__sign = { embed, embedAsk, embedStart, unembed, opts, items, renderWords, draw, place: placePanel, springScroll, closePanel, isSheet, sheetRender, sheetDrag, hideOffscreen, isOpen: () => panelOpen, whenClosed, docWords: (ws) => docWords(ws, domain), rec, addItem,
   classify: (f) => classify(rec, f, opts, domainIdx, protos) };
