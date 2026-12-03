@@ -148,5 +148,4 @@
 #panel.embedded > .sheet-grab, #panel.embedded #suggest { display: none !important; }
 /* 모양은 카메라 팝업 그대로 (팝업 바탕 --hover, 안쪽 여백 12, 모서리 14 · 칸 바탕 --bg · 단어 블럭 --box) */
 #panel.embedded, body:has(#qrow) #panel.embedded { background: var(--box) !important; padding: 12px !important; border-radius: 14px !important; }
-#panel.embedded #wordsWrap { background: var(--bg); border-radius: 12px; padding: 12px; }   /* 번역 화면 안 단어 칸: 흰 칸(카메라 칸처럼) 위에 연회색 블럭 · 올리면 올림색 · 고르면 표현 중 수어 색 */
 
