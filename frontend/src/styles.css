@@ -125,7 +125,7 @@
   .translate .langs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 4px;
                       border-radius: 999px; background: var(--background); min-height: 56px; }
   .translate .lang { text-align: center; font-weight: 500; font-size: 1rem; white-space: nowrap; }
-  .translate .swap { width: 64px; height: 40px; padding: 0; transition: background-color .15s; }
+  .translate .swap { width: 64px; height: 40px; padding: 0; }
   .translate .swap svg { width: 22px; height: 22px; }
   .translate .tbox { margin-top: 12px; background: var(--background); border-radius: 0 0 28px 28px; overflow: hidden; }   /* 입력창 + 커튼 한 상자 */
   .translate .tquery { position: relative; }   /* 줄 사이 12px 은 margin 으로 (커튼이 접혀 있을 때 자리가 전혀 없게) */
