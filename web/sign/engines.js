@@ -23,14 +23,23 @@ export async function createEngine(kind, base) {
   };
   if (kind === "light") {
     const pose = await make(PoseLandmarker, "pose_landmarker_lite.task", { numPoses: 1 });
-    const hand = await make(HandLandmarker, "hand_landmarker.task", { numHands: 2 });
+    const hand = await make(HandLandmarker, "hand_landmarker.task", { numHands: 2, minHandDetectionConfidence: 0.6, minHandPresenceConfidence: 0.6 });
     return {
       kind,
       detect(img, ts) {
         const pr = pose.detectForVideo(img, ts), hr = hand.detectForVideo(img, ts);
         const p = pts(pr.landmarks && pr.landmarks[0]);
         const out = { pose: p, leftHand: [], rightHand: [] };
-        const hands = (hr.landmarks || []).map(pts);
+        let hands = (hr.landmarks || []).map(pts);
+        // 손이 아닌 것(코·얼굴 일부)을 손으로 잡는 경우 거름: 몸 관절이 보이면
+        //  - 손목이 몸의 어느 손목과도 멀거나 (어깨 너비의 0.9배 넘게)
+        //  - 손 전체 크기가 너무 작으면 (어깨 너비의 0.2배 미만, 코 크기)  → 손이 아님
+        if (p.length >= 17) {
+          const sw = Math.hypot(p[11].x - p[12].x, p[11].y - p[12].y) || 0.3;
+          const near = (h) => Math.min(...[p[15], p[16]].map((w) => Math.hypot(h[0].x - w.x, h[0].y - w.y))) < 0.9 * sw;
+          const size = (h) => { const xs = h.map((q) => q.x), ys = h.map((q) => q.y); return Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)); };
+          hands = hands.filter((h) => near(h) && size(h) >= 0.2 * sw);
+        }
         if (!hands.length) return out;
         if (p.length >= 17) {                          // 몸의 왼손목(15)·오른손목(16)에 가까운 손
           const d = (h, w) => Math.hypot(h[0].x - w.x, h[0].y - w.y);
