@@ -1,6 +1,7 @@
-# 이음 — 청각장애 근로자를 위한 산업안전 수어 안내
+# 이음 — 청각장애인을 위한 한국수어 안내·번역
 
-질문하면 KOSHA 「개인보호구의 사용 및 관리에 관한 기술지원규정」에서 근거를 찾아 답하고, 그 답을 3D 아바타가 한국수어로 보여주는 서비스입니다.
+질문하면 KOSHA 「개인보호구의 사용 및 관리에 관한 기술지원규정」과 병원 이용 안내 문서에서 근거를 찾아 답하고, 그 답을 3D 아바타가 한국수어로 보여주는 서비스입니다.
+번역 탭에서는 한글을 수어로, 카메라로 한 수어를 한글 문장과 음성으로 바꿉니다.
 응급 상황에는 통화 없이 가장 가까운 응급실과 가는 길을 바로 보여줍니다. 영남대학교 컴퓨터공학과 팀 프로젝트.
 
 - 서비스: https://miingi-ieum.hf.space (Hugging Face Space, `main` 에 올리면 자동 배포)
@@ -22,9 +23,10 @@
 | 기능 | 내용 |
 |---|---|
 | 질문 → 답 → 수어 | 글·음성·카메라 수어로 질문하면 규정에서 근거를 찾아 답하고, 3D 아바타가 한국수어로 보여줌. 근거가 약하면 답하지 않음 |
+| 번역 (한글 ⇄ 수어) | 맨 위 채팅/번역 전환. 한글 → 수어: 입력한 글을 아바타가 수어로 (`/translate`). 수어 → 한글: 카메라로 고른 단어를 문장으로 만들어(`/compose`) 스피커로 읽어 줌. 글·음성으로 넣은 글도 읽어 줌 |
 | 카메라 수어 입력 | 카메라 앞에서 수어를 하면 낱말을 알아듣고 비슷한 질문을 찾아 줌 (영상은 기기 밖으로 나가지 않음) — [docs/sign_input.md](docs/sign_input.md) |
 | SOS | 가까운 지정 응급의료기관·자동차 경로·실시간 병상·진료 제한·진료과별 진료 가능 정보 (위치는 저장하지 않음) — [docs/sos.md](docs/sos.md) |
-| 오프라인 | 한 번 접속한 기기는 화면·아바타·수어 인식 모델·예시 질문의 답을 저장해 두고 인터넷이 없어도 동작 — [docs/offline.md](docs/offline.md) |
+| 오프라인 | 한 번 접속한 기기는 화면·아바타·수어 인식 모델·예시 질문의 답·한 번 받은 번역을 저장해 두고 인터넷이 없어도 동작 — [docs/offline.md](docs/offline.md) |
 
 ## 동작 방식
 
@@ -70,20 +72,21 @@ ieum/
 │   ├── pageimage.py, tables.py  출처를 원본 PDF 모양으로
 │   ├── evaluation.py       환각 방지 평가 (서버 /eval, CI)
 │   └── translate.py, model.py, tokenizer.py, oov.py, data.py, config.py, metrics.py   한국어→글로스 번역 모델 (docs/translation_model.md)
-├── web/                    화면 (빌드 없이 그대로 서빙)
-│   ├── index.html          서비스 화면 (라이트·다크 모드), 첫 로딩에서 아바타·모델·예시 답을 모두 준비
+├── frontend/               화면 소스 (React + Vite + shadcn/Tailwind): 채팅·번역 탭, 첫 로딩. `npm run build` → web/index.html·web/app/ (빌드 결과도 저장소에 올림)
+├── web/                    화면 (서버가 그대로 서빙)
+│   ├── index.html, app/    서비스 화면 (frontend/ 빌드 결과, 라이트·다크 모드), 첫 로딩에서 아바타·모델·예시 답을 모두 준비
 │   ├── sos.js              SOS 팝업 (지도·응급실 정보)
 │   ├── sw.js               오프라인 모드 (서비스 워커) — docs/offline.md
 │   ├── avatar.js           3D 수어 아바타 — rig.js(뼈 이름 인식), face.js(표정·입 모양), avatar-common.js, avatar-vrm.js
 │   ├── handshapes.json     손 모양 군집·손가락 시너지 (scripts/data/build_handshapes.py)
 │   ├── blocks.html, missing.html   점검 페이지
 │   ├── sign/               카메라 수어 입력 (본 화면 입력창의 카메라 버튼, 시험 페이지 /sign/) — docs/sign_input.md
-│   ├── models/             아바타 (avatar.glb: Microsoft Rocketbox, MIT / avatar.vrm: 예전 아바타)
+│   ├── models/             아바타 (avatar_casual.glb: 채팅·번역 탭 함께 씀 / avatar.glb: 작업복, 대신 쓰는 것 — 둘 다 Microsoft Rocketbox, MIT / avatar.vrm: 예전 아바타)
 │   ├── pages/              출처용 PDF 쪽 이미지
 │   └── vendor/             three.js 등 라이브러리 (인터넷 없이 동작)
 ├── data/
-│   ├── kosha/              규정 PDF·쪽 배치, 모범 답안(answers.json), 예시 질문, 산업안전 핵심어
-│   ├── sign/               수어: motions/(단어별 동작 220개), sign_words.csv(말→글로스), substitutes.csv(대체 표현),
+│   ├── kosha/              답변 근거 문서 PDF·쪽 배치 (산업안전 규정 + 병원 이용 안내 4종), 모범 답안(answers.json), 예시 질문, 핵심어
+│   ├── sign/               수어: motions/(단어별 동작 365개), sign_words.csv(말→글로스), substitutes.csv(대체 표현),
 │   │                       lexicon.csv(용어사전), demo_sentences.json(안내 문장), fingerspell.json, order_stats.json(어순 통계, 참고용)
 │   ├── eval/               평가 질문 (문서 안·밖, 안전 문장)과 CI 기준 점수 baseline.json
 │   └── sample/             예시용 가짜 데이터
@@ -122,6 +125,6 @@ ieum/
 ## 테스트
 
 ```bash
-pip install pytest httpx && python -m pytest -q tests     # 약 1분 20초, 번역 모델(torch) 필요 없음
+pip install pytest httpx && python -m pytest -q tests     # 약 1분, 번역 모델(torch) 필요 없음
 python scripts/eval/ci_eval.py                           # 환각 방지 평가 (기준보다 떨어지면 배포 안 됨)
 ```
