@@ -128,3 +128,13 @@ ieum/
 pip install pytest httpx && python -m pytest -q tests     # 약 1분, 번역 모델(torch) 필요 없음
 python scripts/eval/ci_eval.py                           # 환각 방지 평가 (기준보다 떨어지면 배포 안 됨)
 ```
+
+## 라이선스
+
+이음의 코드는 [MIT 라이선스](LICENSE)를 따릅니다.
+함께 들어 있는 외부 자료는 각자의 조건을 따릅니다.
+
+- 아바타: Microsoft Rocketbox (MIT) — `web/models/*.LICENSE.md`
+- three.js, three-vrm (MIT) — `web/vendor/`
+- 답변 근거 문서(`data/kosha/*.pdf`): 한국산업안전보건공단 규정, 병원 이용 안내 — 각 기관의 자료
+- 수어 동작 데이터(`data/sign/`): 팀원 수집 자료, AI Hub·SignBridge 에서 가져온 자료는 원래 출처의 조건 — `docs/motion_data.md`
