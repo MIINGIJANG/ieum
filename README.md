@@ -1,4 +1,28 @@
-# 이음 — 청각장애인을 위한 한국수어 안내·번역
+<div align="center">
+
+# 🤟 이음 (ieum)
+
+**청각장애인을 위한 한국수어 안내·번역 서비스**
+
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Hugging_Face-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black)](https://miingi-ieum.hf.space)
+[![Tests](https://img.shields.io/github/actions/workflow/status/MIINGIJANG/ieum/test.yml?style=for-the-badge&label=tests)](https://github.com/MIINGIJANG/ieum/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
+
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
+![React](https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
+![Three.js](https://img.shields.io/badge/Three.js-000000?style=flat-square&logo=threedotjs&logoColor=white)
+![Claude](https://img.shields.io/badge/Claude-D97757?style=flat-square&logo=anthropic&logoColor=white)
+
+**질문 → 근거 문서 검색 → 답변 → 3D 아바타 수어** · **한글 ⇄ 수어 번역** · **통화 없는 SOS**
+
+</div>
+
+---
+
 
 질문하면 KOSHA 「개인보호구의 사용 및 관리에 관한 기술지원규정」과 병원 이용 안내 문서에서 근거를 찾아 답하고, 그 답을 3D 아바타가 한국수어로 보여주는 서비스입니다.
 번역 탭에서는 한글을 수어로, 카메라로 한 수어를 한글 문장과 음성으로 바꿉니다.
@@ -7,7 +31,7 @@
 - 서비스: https://miingi-ieum.hf.space (Hugging Face Space, `main` 에 올리면 자동 배포)
 - 수어 블록 점검: `/blocks.html` · 동작 없는 단어 기록: `/missing.html`
 
-## 왜 만들었나
+## 💡 왜 만들었나
 
 **안전 정보를 수어로.** 태어날 때부터 청각장애가 있는 사람(농인)에게 한국어 글은 제2언어에 가깝습니다. 뉴스에 자막이 있어도 수어 통역을 따로 띄우는 이유입니다.
 2026년 2월 「방송통신발전 기본법」 개정으로 재난방송에 한국수어 사용이 의무·권고가 되었지만, 작업 현장의 안전 정보(보호구 착용·관리 규정)는 여전히 글로 된 설명서 위주입니다.
@@ -18,7 +42,7 @@
 그래서 응급 상황에 필요한 정보를 **통화 없이 화면으로** 주고 싶었습니다. SOS 버튼을 누르면 지금 위치에서 차로 가장 빨리 닿는 응급실,
 가는 길, 응급실 남은 병상, 병원이 올린 진료 제한, 진료과별 진료 가능 여부를 한 화면에 보여줍니다.
 
-## 할 수 있는 것
+## ✨ 할 수 있는 것
 
 | 기능 | 내용 |
 |---|---|
@@ -28,7 +52,7 @@
 | SOS | 가까운 지정 응급의료기관·자동차 경로·실시간 병상·진료 제한·진료과별 진료 가능 정보 (위치는 저장하지 않음) — [docs/sos.md](docs/sos.md) |
 | 오프라인 | 한 번 접속한 기기는 화면·아바타·수어 인식 모델·예시 질문의 답·한 번 받은 번역을 저장해 두고 인터넷이 없어도 동작 — [docs/offline.md](docs/offline.md) |
 
-## 동작 방식
+## ⚙️ 동작 방식
 
 ```
 질문 ─▶ 문서 검색 (글자 TF-IDF + 단어 BM25, 상위 3개)
@@ -39,7 +63,7 @@
      └─ 출처: 근거가 된 규정 쪽을 원본 PDF 모양 그대로
 ```
 
-## 빠른 시작
+## 🚀 빠른 시작
 
 ```bash
 pip install -r requirements.txt
@@ -50,7 +74,7 @@ uvicorn api:app --port 8000        # 브라우저에서 http://localhost:8000
 - Mac 에서는 `scripts/run/start_local.command` 를 더블클릭하면 서버를 켜고 브라우저를 엽니다 (`start_public.command` 는 임시 공개 주소까지).
 - `ANTHROPIC_API_KEY` 가 있으면 Claude 답변 모드, 없으면 문서 문장을 그대로 뽑아 답합니다 (환각 없음).
 
-## 폴더 구조
+## 📁 폴더 구조
 
 ```
 ieum/
@@ -103,7 +127,7 @@ ieum/
 └── .github/workflows/      테스트, 배포(평가 통과 시), Space 깨우기, 주간 배포 사이트 평가
 ```
 
-## 문서
+## 📚 문서
 
 | 문서 | 내용 |
 |---|---|
@@ -122,14 +146,14 @@ ieum/
 | docs/project_plan.hwp | 과제 수행계획서 |
 | docs/reports/missing_words_priority.csv | 동작 추가 우선순위 (팀 수집 요청용) |
 
-## 테스트
+## 🧪 테스트
 
 ```bash
 pip install pytest httpx && python -m pytest -q tests     # 약 1분, 번역 모델(torch) 필요 없음
 python scripts/eval/ci_eval.py                           # 환각 방지 평가 (기준보다 떨어지면 배포 안 됨)
 ```
 
-## 라이선스
+## 📄 라이선스
 
 이음의 코드는 [MIT 라이선스](LICENSE)를 따릅니다.
 함께 들어 있는 외부 자료는 각자의 조건을 따릅니다.
