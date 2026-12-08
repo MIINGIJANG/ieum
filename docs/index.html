@@ -32,8 +32,13 @@ h1{font-size:clamp(48px,8vw,88px);line-height:1.05;font-weight:700;letter-spacin
 .btn:active{transform:scale(.97)}
 .btn.p{background:var(--a1);color:var(--on)} .btn.p:hover{filter:brightness(1.08)}
 .btn.s{color:var(--a1)} .btn.s:hover{text-decoration:underline}
-.device{width:min(330px,80vw);margin:64px auto 0;padding:12px;border-radius:56px;background:linear-gradient(145deg,#2b2b2e,#0d0d0f);box-shadow:0 0 0 2px #3a3a3d inset,0 40px 80px -20px rgba(0,0,0,.35),0 0 120px -30px var(--a2)}
-.device img{display:block;width:100%;border-radius:44px;background:#fff}
+.iphone{position:relative;width:min(300px,72vw);margin:64px auto 0;aspect-ratio:393/852;padding:11px;border-radius:min(56px,13.5vw);background:#1a1a1c;box-shadow:inset 0 0 0 2px #3a3a3c,inset 0 0 0 5px #0b0b0c,0 40px 80px -24px rgba(0,0,0,.4),0 0 140px -30px var(--a2)}
+.iphone:before,.iphone:after{content:"";position:absolute;width:4px;border-radius:2px;background:#2c2c2e}
+.iphone:before{left:-4px;top:22%;height:11%;box-shadow:0 -14% 0 #2c2c2e}
+.iphone:after{right:-4px;top:28%;height:16%}
+.screen{position:relative;width:100%;height:100%;border-radius:min(46px,11vw);overflow:hidden;background:#fff}
+.screen img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
+.island{position:absolute;top:2.2%;left:50%;transform:translateX(-50%);width:31%;height:3.6%;border-radius:20px;background:#000;z-index:2}
 section{padding:110px 0 0}
 h2{font-size:clamp(36px,5vw,56px);line-height:1.08;font-weight:700;letter-spacing:-.03em;text-align:center;margin-bottom:56px}
 .bento{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
@@ -42,12 +47,12 @@ h2{font-size:clamp(36px,5vw,56px);line-height:1.08;font-weight:700;letter-spacin
 .card .n{font-size:15px;font-weight:600;color:var(--a1);margin-bottom:14px}
 .card h3{font-size:24px;line-height:1.15;letter-spacing:-.02em;margin-bottom:10px}
 .card p{color:var(--sub);font-size:17px;line-height:1.45}
-.steps{max-width:680px;margin:0 auto;counter-reset:s}
+.steps{max-width:620px;margin:0 auto;padding:0;counter-reset:s}
 .steps li{list-style:none;display:flex;gap:20px;align-items:baseline;padding:22px 0;border-bottom:1px solid var(--line);font-size:19px;letter-spacing:-.01em}
 .steps li:before{counter-increment:s;content:counter(s);flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--a1);color:var(--on);font-size:15px;font-weight:600;transform:translateY(6px)}
 .steps a{color:var(--a1)}
 footer{margin-top:120px;padding:28px 0 40px;border-top:1px solid var(--line);font-size:12px;color:var(--sub)}
-footer .w{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px} footer a:hover{color:var(--ink)}
+footer .w{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center} footer a:hover{color:var(--ink)}
 .rv{opacity:0;transform:translateY(24px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1)} .rv.in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.rv{transform:none;transition:opacity .3s}.card,.btn{transition:none}html{scroll-behavior:auto}}
 @media(prefers-reduced-transparency:reduce){nav{background:var(--bg);backdrop-filter:none}}
@@ -62,7 +67,7 @@ footer .w{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px} fo
 <h1 class="rv">글 대신,<br>수어로.</h1>
 <p class="lead rv">질문하면 문서에서 근거를 찾아 답하고, 3D 아바타가 한국수어로 보여줘요. 응급 상황에는 통화 없이 가장 가까운 응급실을 안내해요.</p>
 <div class="ctas rv"><a class="btn p" href="https://miingi-ieum.hf.space">지금 써보기</a><a class="btn s" href="https://github.com/MIINGIJANG/ieum">GitHub에서 보기 ›</a></div>
-<div class="device rv"><img src="https://raw.githubusercontent.com/MIINGIJANG/ieum/main/docs/assets/demo.gif" alt="이음 화면"></div>
+<div class="iphone rv"><div class="screen"><span class="island"></span><img src="https://raw.githubusercontent.com/MIINGIJANG/ieum/main/docs/assets/demo.gif" alt="이음 화면"></div></div>
 </header>
 <section id="features"><h2 class="rv">필요한 순간,<br>필요한 언어로.</h2><div class="bento"><div class="card"><p class="n">01</p><h3>질문하면 수어로 답해요</h3><p>안전 규정과 병원 안내 문서에서 근거를 찾고, 근거가 약하면 답하지 않아요.</p></div><div class="card"><p class="n">02</p><h3>한글과 수어를 서로</h3><p>입력한 글은 아바타가 수어로, 카메라로 한 수어는 한글 문장과 음성으로.</p></div><div class="card"><p class="n">03</p><h3>통화 없는 SOS</h3><p>가까운 응급실, 가는 길, 남은 병상을 한 화면에서 바로 확인해요.</p></div></div></section>
 <section id="start"><h2 class="rv">시작하기</h2><ol class="steps rv"><li><span><a href="https://miingi-ieum.hf.space">miingi-ieum.hf.space</a>에 접속하세요.</span></li><li><span>질문을 입력하거나 카메라 버튼을 눌러 수어로 질문하세요.</span></li><li><span>한 번 접속한 기기는 인터넷 없이도 쓸 수 있어요.</span></li></ol></section>
