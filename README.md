@@ -7,7 +7,7 @@
 
 **자세한 내용은 [프로젝트 개요 문서](docs/overview.md)를 참고하세요.**
 
-<img src="web/icon-512.png" width="400">
+<img src="docs/assets/demo.gif" width="400">
 
 ## 시작하기
 
