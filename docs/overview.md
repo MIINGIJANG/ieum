@@ -5,7 +5,7 @@
 | 항목 | 내용 |
 | --- | --- |
 | Name | 이음 팀 (영남대학교 컴퓨터공학과) |
-| E-mail | mingijang@yu.ac.kr |
+| E-mail | min030415y11@icloud.com |
 
 ---
 

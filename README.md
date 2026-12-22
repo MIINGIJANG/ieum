@@ -64,4 +64,4 @@ Claude 답변 모드를 쓰는 방법은 [빠른 시작](docs/overview.md#빠른
 청각장애인을 위한 한국수어 안내·번역 서비스. Python, FastAPI, React, Three.js로 만들었어요.
 
 - 문서: [프로젝트 개요](docs/overview.md)
-- 개발: 영남대학교 컴퓨터공학과 팀 프로젝트 (mingijang@yu.ac.kr)
+- 개발: 영남대학교 컴퓨터공학과 팀 프로젝트 (min030415y11@icloud.com)
